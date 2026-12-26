@@ -20,4 +20,6 @@ B.ESS.forEach(e => { ok(e.pts.reduce((a, p) => a + p[2], 0) === 100, `${e.id} �
 B.WAZA.forEach(w => ok(B.UNIT[w.unit] && B.GEN[w.drill], `奥の手 ${w.id}`)); ok(B.examplesOf('provide').length > 0, '用例の検索');
 const walk = d => fs.readdirSync(ROOT + d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(`${d}/${e.name}`) : e.name.endsWith('.js') ? [`${d}/${e.name}`] : []), sw = fs.readFileSync(ROOT + 'sw.js', 'utf8'), list = JSON.parse(sw.match(/const APP=(\[[^\]]*\])/)[1]);
 walk('js').forEach(f => ok(list.includes(f), `sw.js の一覧にない: ${f}`)); list.filter(f => f !== './').forEach(f => ok(fs.existsSync(ROOT + f), `ファイルがない: ${f}`));
+// 同じ住所(github.io)のほかのアプリと混ざらないようにする
+ok(JSON.parse(fs.readFileSync(ROOT + 'manifest.webmanifest', 'utf8')).id === '/folio-english/', 'manifest の id'); ok(sw.includes('k.startsWith("folio-")&&k!==CACHE'), '消すキャッシュは自分の古い版だけ');
 done('教材');
