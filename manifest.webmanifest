@@ -1,0 +1,73 @@
+{
+ "id": "./",
+ "name": "Folio 英語",
+ "short_name": "Folio 英語",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#191d45",
+ "theme_color": "#191d45",
+ "lang": "ja",
+ "icons": [
+  {
+   "src": "icons/folio-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/folio-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/folio-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "description": "大学受験の英語長文アプリ。長文42本に設問・精読・全訳・音声つき",
+ "orientation": "any",
+ "categories": [
+  "education"
+ ],
+ "screenshots": [
+  {
+   "src": "icons/shot-1.png",
+   "sizes": "780x1600",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "路線図"
+  },
+  {
+   "src": "icons/shot-2.png",
+   "sizes": "780x1600",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "長文"
+  },
+  {
+   "src": "icons/shot-3.png",
+   "sizes": "780x1600",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "設問"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "長文",
+   "url": "./#t"
+  },
+  {
+   "name": "演習",
+   "url": "./#drill"
+  },
+  {
+   "name": "文法",
+   "url": "./#x"
+  }
+ ]
+}
