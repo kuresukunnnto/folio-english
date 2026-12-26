@@ -1,9 +1,10 @@
 // 演習画面(練習・復習・模試・60秒ダッシュ・英作文に共通)
-import { $, $$, esc, rich, ansHTML, icon, toast, fmtTime, ask } from './dom.js';
-import { problem, choose, newSeed, LV, ERAS, validItem, GEN, EXNO, wazaOf, grade, essCheck, itemOf, orderText, wordCount, usesWord } from '../core/bank.js';
+import { $, $$, esc, rich, ansHTML, icon, toast, fmtTime, ask, rubHTML } from './dom.js';
+import { problem, plain, choose, newSeed, LV, ERAS, validItem, GEN, EXNO, wazaOf, grade, essCheck, essScore, essLen, itemOf, orderText, usesWord } from '../core/bank.js';
 import { record, regrade, miss, planDone, saveSession, loadSession, toggleFav, isFav, addMock, state, setting } from '../core/store.js';
 import { CAUSE, guess } from '../core/weak.js';
-import { bodyHTML } from './read.js';
+import { bodyHTML, figHTML, audioBar, canHear, hush } from './read.js';
+import { speaking } from './speak.js';
 
 let S = null, P = null, inputs = [], phase = 'answer', tick = 0, root = null, go = null, psg = { id: '', y: 0 };
 const cur = () => S.items[S.i], R = () => S.res[S.i] ||= { inputs: [], tries: 0, hints: 0, sec: 0, score: null };
@@ -17,7 +18,7 @@ export function render(el, nav) {
   root = el; go = nav; if (!S) S = hasSession() || loadSession(); if (!S || !S.items || !S.items.every(validItem)) { S = null; nav('home'); return; }
   if (S.done) return results(); clearInterval(tick); tick = setInterval(onTick, 1000); show();
 }
-export function leave() { clearInterval(tick); if (S) persist(); root = null; }
+export function leave() { clearInterval(tick); hush(); if (S) persist(); root = null; }
 
 function onTick() {
   if (!S || S.done || document.hidden) return; S.used++; if (phase === 'answer' || isMock()) R().sec++;
@@ -25,8 +26,17 @@ function onTick() {
   if (S.limit && S.used >= S.limit) { toast('時間になりました'); finish(); } else if (S.used % 10 === 0) persist();
 }
 
+const HEAR = 2; // 模試で1本を聞ける回数
+const hearNote = id => isMockNow() ? `あと${Math.max(0, HEAR - (S.plays?.[id] || 0))}回聞けます。次の問題に進んでも、音声は続きます。` : '';
+/** 音声を流してよいか。模試では、聞いた回数を数える */
+export function mayPlay(id) {
+  if (!isMockNow() || speaking() === id) return true; const n = (S.plays ||= {})[id] || 0; if (n >= HEAR) { toast(`模試では、1本につき${HEAR}回まで聞けます`); return false; }
+  S.plays[id] = n + 1; persist(); const p = root && $('.aud p', root); if (p) p.textContent = hearNote(id); return true;
+}
+/** まだ答えていないリスニングは、台本のかわりに音声の操作を出す */
+const unheard = u => u.listen && canHear() && phase === 'answer' && !!S && !S.done;
 /** 長文の設問につける本文。模試では、同じ文章の続きから読めるように位置を覚えておく */
-export const passHTML = (p, open = true) => p.pass ? `<details class="psgd" ${open ? 'open' : ''} data-pid="${p.pass.id}"><summary><span lang="en">${esc(p.pass.title)}</span></summary><div class="psgs">${p.pass.set ? `<p class="cite">${esc(p.pass.set)}</p>` : ''}<div class="passage">${bodyHTML(p.pass, { gloss: false, evs: phase === 'done' && !isMockNow() ? [[1, p.ev.replace(/_/g, '')]] : [] })}</div></div></details>` : '';
+export const passHTML = (p, open = true) => p.pass && open && unheard(p.pass) ? `<div class="psgd">${audioBar(p.pass, hearNote(p.pass.id))}${p.pass.set ? `<p class="cite">${esc(p.pass.set)}</p>` : ''}</div>` : p.pass ? `<details class="psgd" ${open ? 'open' : ''} data-pid="${p.pass.id}"><summary><span lang="en">${esc(p.pass.title)}</span></summary><div class="psgs">${p.pass.set ? `<p class="cite">${esc(p.pass.set)}</p>` : ''}<div class="passage">${bodyHTML(p.pass, { gloss: false, evs: phase === 'done' && !isMockNow() && p.ev ? [[1, plain(p.ev)]] : [] })}</div></div></details>` : '';
 const isMockNow = () => !!S && S.mode === 'mock' && !S.done;
 const typed = (v, f) => f.type === 'choice' ? f.choices[+v] : orderText(v, f);
 const filled = r => (r?.inputs || []).some(v => v !== '' && v != null);
@@ -41,15 +51,17 @@ function show() {
     ${S.more ? '' : `<div class="pbar"><i style="width:${(S.i / n) * 100}%"></i></div>`}
     ${isMock() ? `<div class="pal">${S.items.map((x, i) => `<button data-jump="${i}" aria-label="${i + 1}問目" aria-current="${i === S.i}" class="${filled(S.res[i]) ? 'on' : ''}">${i + 1}</button>`).join('')}</div>` : ''}
     <div class="pmain"><section class="qa" id="qa"><p class="qmeta"><span class="dot"></span>${esc(P.u.name)}${isMock() ? '' : '　' + esc(P.name)}<span class="lv">${LV[P.lv]}</span></p>
-      ${passHTML(P)}<div class="q">${rich(P.q)}</div>${P.ess ? `<p class="cite">${P.ess.lim}語以内を目安に。次の表現を使ってみましょう。</p><div class="wds">${P.ess.words.map(w => `<span data-wd="${esc(w)}">${esc(w)}</span>`).join('')}</div>` : ''}
+      ${passHTML(P)}<div class="q">${rich(P.q)}</div>${P.ess ? `${figHTML(P.ess)}<p class="cite">${lenNote(P.ess)}</p>${P.ess.jp || isMock() ? '' : `<div class="wds">${P.ess.words.map(w => `<span data-wd="${esc(w)}">${esc(w)}</span>`).join('')}</div>`}` : ''}
       <div id="hints"></div><div id="after"></div></section>
       <section class="dock" id="dock">${P.ess ? essBox() : `<div class="fields n1">${P.fields.map(fieldHTML).join('')}</div>`}<p class="msg" id="msg" role="status"></p><div class="acts" id="acts"></div></section></div></div>`;
   const ps = $('.psgs', root); if (ps) { if (psg.id === P.pass.id) ps.scrollTop = psg.y; else psg = { id: P.pass.id, y: 0 }; ps.onscroll = () => { psg.y = ps.scrollTop; }; }
   bind(); acts(); hintsUI(); if (P.ess) count(); if (phase === 'done') after(true);
   $('.pal [aria-current=true]', root)?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
-const essBox = () => `<textarea class="esa" id="esa" aria-label="英作文の答案" lang="en" spellcheck="false" placeholder="ここに英語で書きます。紙に書いて、下のボタンから採点することもできます。">${esc(inputs[0])}</textarea><p class="cnt" id="cnt"></p>`;
-function count() { const n = wordCount(inputs[0]), c = $('#cnt', root); if (c) { c.textContent = `${n} / ${P.ess.lim}語`; c.classList.toggle('ov', n > P.ess.lim); } $$('[data-wd]', root).forEach(e => e.classList.toggle('on', usesWord(inputs[0], e.dataset.wd))); }
+const unitOf = e => e.jp ? '字' : '語', langOf = e => e.jp ? '' : ' lang="en"';
+const lenNote = e => e.jp ? e.lim ? `${e.lim}字以内。` : '日本語で書きます。' : `${e.lo ? `${e.lo}〜${e.lim}語。` : `${e.lim}語以内を目安に。`}${isMock() ? '' : '次の表現を使ってみましょう。'}`;
+const essBox = () => `<textarea class="esa${P.ess.jp ? ' ja' : ''}" id="esa" aria-label="答案"${P.ess.jp ? '' : ' lang="en" spellcheck="false"'} placeholder="ここに${P.ess.jp ? '日本語' : '英語'}で書きます。紙に書いて、下のボタンから採点することもできます。">${esc(inputs[0])}</textarea><p class="cnt" id="cnt"></p>`;
+function count() { const e = P.ess, n = essLen(e, inputs[0]), c = $('#cnt', root); if (c) { c.textContent = `${n}${e.lim ? ` / ${e.lim}` : ''}${unitOf(e)}`; c.classList.toggle('ov', !!e.lim && n > e.lim); } $$('[data-wd]', root).forEach(e => e.classList.toggle('on', usesWord(inputs[0], e.dataset.wd))); }
 function fieldHTML(f, i) {
   if (f.type === 'choice') return `<div class="field ch" data-f="${i}"><div class="choices">${f.choices.map((c, j) => `<button type="button" class="choice" data-c="${j}" aria-pressed="${inputs[i] === String(j)}">${rich(c)}</button>`).join('')}</div></div>`;
   const on = inputs[i] ? inputs[i].split(',') : [];
@@ -84,13 +96,11 @@ function marks() { const f = P.fields[0]; if (f?.type !== 'choice') return; $$('
 /** 赤ペンの○ / ✓ */
 function stamp(ok) { const q = $('#qa', root); $('.stamp', q)?.remove(); const d = document.createElement('div'); d.className = 'stamp ' + (ok ? 'o' : 'x'); d.setAttribute('aria-hidden', 'true'); d.innerHTML = ok ? '<svg viewBox="0 0 100 100"><path d="M55 9C25 7 8 28 9 53s20 40 45 38 39-22 37-45S70 11 42 12"/></svg>' : '<svg viewBox="0 0 100 100"><path d="M20 52l22 28L84 16"/></svg>'; q.append(d); if (!ok) setTimeout(() => d.remove(), 1100); }
 const solHTML = p => `<ol class="steps">${p.sol.map(s => `<li>${rich(s)}</li>`).join('')}</ol>`;
-export const rubHTML = (e, on, i = '') => `<fieldset class="rub" data-i="${i}"><legend>書けていたものにチェック</legend>${e.pts.map(([n, , w], j) => `<label><input type="checkbox" data-r="${j}" ${on[j] ? 'checked' : ''}><span>${esc(n)}<small>　${w}点</small></span></label>`).join('')}</fieldset>`;
-export const essScore = (e, on) => { const t = e.pts.reduce((a, p) => a + p[2], 0); return e.pts.reduce((a, p, i) => a + (on[i] ? p[2] : 0), 0) / t; };
 function after(restored) {
   const r = R(), el = $('#after', root), k = cur().k, m = $('#msg', root); if (m) m.textContent = '';
-  if (P.ess) { el.innerHTML = `<div class="sol"><p class="verdict ${r.right ? 'ok' : ''}">自己採点 ${Math.round((r.score || 0) * 100)}点</p>${filled(r) ? `<h3>自分の答案</h3><p class="model">${esc(r.inputs[0]).replace(/\n/g, '<br>')}</p>` : ''}<h3>模範解答</h3><p class="model" lang="en">${esc(P.ess.model).replace(/\n/g, '<br>')}</p><p class="cite">${esc(P.ess.ja)}</p></div>`; $('#esa', root)?.remove(); $('#cnt', root)?.remove(); return; }
+  if (P.ess) { el.innerHTML = `<div class="sol"><p class="verdict ${r.right ? 'ok' : ''}">自己採点 ${Math.round((r.score || 0) * 100)}点</p>${filled(r) ? `<h3>自分の答案</h3><p class="model">${esc(r.inputs[0]).replace(/\n/g, '<br>')}</p>` : ''}<h3>模範解答</h3><p class="model"${langOf(P.ess)}>${esc(P.ess.model).replace(/\n/g, '<br>')}</p><p class="cite">${rich(P.ess.ja)}</p></div>`; $('#esa', root)?.remove(); $('#cnt', root)?.remove(); return; }
   marks(); $$('.wd', root).forEach(b => { b.disabled = true; }); $('.field', root)?.classList.remove('ng'); if (P.fields[0].type === 'order') $('.field', root)?.classList.add(r.right ? 'ok' : 'ng');
-  if (!restored && P.pass) { const d = $('.psgd', root), y = psg.y; d.outerHTML = passHTML(P); $('.psgs', root).scrollTop = y; $('.psgs mark', root)?.classList.add('hit'); } if (restored && r.right) stamp(true);
+  if (!restored && P.pass) { const d = $('.psgd', root), y = psg.y; if (P.pass.listen) hush(); d.outerHTML = passHTML(P); $('.psgs', root).scrollTop = y; $('.psgs mark', root)?.classList.add('hit'); } if (restored && r.right) stamp(true);
   const w = wazaOf(k), kk = P.kind === 'gen' && GEN[k].g.ex;
   el.innerHTML = `<div class="sol"><p class="verdict ${r.right ? 'ok' : ''}">${r.right ? (r.score >= 1 ? '正解' : '正解。次はヒントなしで') : '解説'}</p>
     <div class="ans"><b>答え</b><span>${ansHTML(P.fields[0])}</span></div>${solHTML(P)}
@@ -102,7 +112,7 @@ function after(restored) {
 /** 論述の採点。言葉が入っているかを先に見て、最後は自分で決める */
 function model() {
   const r = R(); r.inputs = [...inputs]; const on = r.rub || essCheck(P.ess, inputs[0]); r.rub = on; persist();
-  $('#after', root).innerHTML = `<div class="sol"><p class="verdict">模範解答</p><p class="model" lang="en">${esc(P.ess.model).replace(/\n/g, '<br>')}</p><p class="cite">${wordCount(P.ess.model)}語。${esc(P.ess.ja)}</p><p class="cite">${inputs[0].trim() ? '答案に入っていた言葉から、先にチェックをつけました。文法やつづりが正しいかまでは判定できないので、自分で確かめて直してください。' : '紙に書いた答案と見比べて、書けていたものにチェックしてください。'}</p>${rubHTML(P.ess, on)}</div>`;
+  $('#after', root).innerHTML = `<div class="sol"><p class="verdict">模範解答</p><p class="model"${langOf(P.ess)}>${esc(P.ess.model).replace(/\n/g, '<br>')}</p><p class="cite">${essLen(P.ess, P.ess.model)}${unitOf(P.ess)}。${rich(P.ess.ja)}</p><p class="cite">${inputs[0].trim() ? `答案に入っていた言葉から、先にチェックをつけました。${P.ess.jp ? '意味が合っているか' : '文法やつづりが正しいか'}までは判定できないので、自分で確かめて直してください。` : '紙に書いた答案と見比べて、書けていたものにチェックしてください。'}</p>${rubHTML(P.ess, on)}</div>`;
   $('#acts', root).innerHTML = '<button class="btn pri" data-a="self">この採点で記録する</button>'; $('#after', root).scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 function next() {
@@ -140,20 +150,20 @@ function bind() {
   root.onkeydown = e => {
     if (e.isComposing || e.keyCode === 229 || e.target.tagName === 'TEXTAREA') return;
     if (e.key === 'Enter' && !['BUTTON', 'A'].includes(e.target.tagName)) { e.preventDefault(); if (phase === 'done' && !isSprint()) next(); else if (isMock()) { keep(); next(); } else if (P.fields[0]?.type === 'order') check(); return; }
-    if (/^[1-4]$/.test(e.key) && e.target.tagName !== 'INPUT' && phase === 'answer') $(`[data-c="${+e.key - 1}"]`, root)?.click();
+    if (/^[1-9]$/.test(e.key) && e.target.tagName !== 'INPUT' && phase === 'answer') $(`[data-c="${+e.key - 1}"]`, root)?.click();
   };
 }
 
 /* ---------- 結果 ---------- */
 function finish() {
-  clearInterval(tick);
+  clearInterval(tick); hush();
   if (isMock()) S.items.forEach((it, i) => { const p = problem(it), r = S.res[i] ||= { inputs: [], tries: 0, hints: 0, sec: 0, score: null }; if (p.ess) { r.rub = essCheck(p.ess, r.inputs[0] || ''); r.score = +essScore(p.ess, r.rub).toFixed(3); r.right = r.score === 1; record(it.k.slice(2), r.score, { sec: r.sec, kind: 'ess' }); return; } r.right = grade(r.inputs[0], p.fields[0]) === 'ok'; r.score = r.right ? 1 : 0; if (!r.right) miss(it.k, guess(it.k, r), S.t0 + '-' + i); record(it.k, r.score, { seed: it.seed, sec: r.sec }); });
   else if (R().score === null) { S.items.pop(); S.res.length = S.items.length; S.i = Math.max(0, S.items.length - 1); }
   if (S.plan && S.res.length === S.items.length && S.res.every(r => r && r.score !== null)) planDone(S.plan);
   S.done = 1; if (isSprint()) { const ok = S.res.filter(r => r && r.right).length, k = 'sprint-' + S.sid; S.best = state().settings[k] || 0; if (ok > S.best) setting(k, ok); }
   if (isMock()) S.mid = logMock(); persist(); results(); scrollTo(0, 0);
 }
-const score100 = () => Math.round(S.res.reduce((a, r) => a + (r?.score || 0), 0) / S.items.length * 100);
+const wt = i => S.items[i].w || 1, score100 = () => Math.round(S.items.reduce((a, _, i) => a + (S.res[i]?.score || 0) * wt(i), 0) / S.items.reduce((a, _, i) => a + wt(i), 0) * 100);
 function logMock() { addMock({ name: S.title, score: score100(), max: 100, sec: S.used }); return state().mocks[0].t; }
 /** 実力診断の結果から、始めるレベルをすすめる。長文が3問中2問に届かなかった、いちばんやさしいレベル */
 function levelHTML(ps) { const by = {}; ps.forEach((p, i) => { if (p.pass) (by[p.u.era] ||= []).push(S.res[i]?.right ? 1 : 0); }); const L = ERAS.filter(e => by[e]), lv = L.find(e => by[e].filter(Boolean).length / by[e].length < .6) || '標準'; return `<div class="lvb"><p>始めるなら <b>${lv}</b> がよさそうです。3問ずつの目安なので、読んでみて合わなければ変えてください。</p><button class="btn pri" data-lvset="${lv}">${lv}から始める</button></div>`; }
@@ -165,7 +175,7 @@ function results() {
     <div class="rhead"><p class="big">${pts ? `${sc}<small>/ 100点</small>` : `${full}<small>${isSprint() ? '問正解' : `/ ${n}問`}</small>`}</p><p>${isSprint() ? (full > S.best ? `自己ベスト更新(前回 ${S.best}問)` : `自己ベストは ${S.best}問`) : `かかった時間 ${fmtTime(S.used)}　${weak && weak.s < weak.n ? `次に伸ばすなら <a href="#u-${weak.u.id}">${esc(weak.u.name)}</a>` : '全問正解です。'}`}</p>
       <div class="row">${wrong.length ? `<button class="btn pri" data-a="retry">まちがえた${wrong.length}問を解き直す</button>` : ''}${isSprint() ? '<button class="btn" data-a="re">もう一度</button>' : isMock() || ess ? '' : '<button class="btn" data-a="cont">もっと解く</button>'}<button class="btn" data-a="home">終わる</button></div></div>
     ${S.sid === 'dx' ? levelHTML(ps) : ''}${Object.keys(by).length > 1 ? `<div class="bars">${Object.values(by).map(b => `<div class="bar l-${b.u.line}"><span>${esc(b.u.name)}</span><i><b style="width:${b.s / b.n * 100}%"></b></i><em>${+(b.s).toFixed(1)}/${b.n}</em></div>`).join('')}</div>` : ''}
-    <ol class="rlist">${ps.map((p, i) => { const r = S.res[i] || {}, v = r.inputs?.[0]; return `<li class="${r.right ? 'ok' : 'ng'}"><details ${p.ess ? 'open' : ''}><summary><span class="mk">${r.right ? '○' : r.score > 0 ? '△' : '✓'}</span><span class="rt">${esc(p.u.name)}　${esc(p.name)}</span><time>${fmtTime(r.sec || 0)}</time></summary><div class="rb">${passHTML(p, false)}<div class="q">${rich(p.q)}</div>${p.ess ? `${v ? `<h3>自分の答案</h3><p class="model">${esc(v)}</p>` : ''}<h3>模範解答</h3><p class="model" lang="en">${esc(p.ess.model)}</p>${isMock() ? rubHTML(p.ess, r.rub || [], i) : ''}` : `<div class="ans"><b>あなたの答え</b><span>${v ? rich(typed(v, p.fields[0])) : '空欄'}</span></div><div class="ans"><b>答え</b><span>${ansHTML(p.fields[0])}</span></div>${solHTML(p)}`}</div></details></li>`; }).join('')}</ol></div>`;
+    <ol class="rlist">${ps.map((p, i) => { const r = S.res[i] || {}, v = r.inputs?.[0]; return `<li class="${r.right ? 'ok' : 'ng'}"><details ${p.ess ? 'open' : ''}><summary><span class="mk">${r.right ? '○' : r.score > 0 ? '△' : '✓'}</span><span class="rt">${esc(p.u.name)}　${esc(p.name)}</span><time>${fmtTime(r.sec || 0)}</time></summary><div class="rb">${passHTML(p, false)}<div class="q">${rich(p.q)}</div>${p.ess ? `${figHTML(p.ess)}${v ? `<h3>自分の答案</h3><p class="model">${esc(v)}</p>` : ''}<h3>模範解答</h3><p class="model"${langOf(p.ess)}>${esc(p.ess.model)}</p><p class="cite">${rich(p.ess.ja)}</p>${isMock() ? rubHTML(p.ess, r.rub || [], i) : ''}` : `<div class="ans"><b>あなたの答え</b><span>${v ? rich(typed(v, p.fields[0])) : '空欄'}</span></div><div class="ans"><b>答え</b><span>${ansHTML(p.fields[0])}</span></div>${solHTML(p)}`}</div></details></li>`; }).join('')}</ol></div>`;
   root.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, o = S; if (a === 'home') { S = null; saveSession(null); go(o.back); } else if (a === 'retry') start({ title: '解き直し', items: wrong, back: o.back }); else if (a === 're') { S = null; go('sprint-' + o.sid); } else if (a === 'cont') { const keys = o.more ? o.more.keys : [...new Set(o.items.map(x => x.k))].filter(k => GEN[k]), k = choose(keys, o.more?.lvs); start({ title: o.title.replace(/ 続き$/, '') + ' 続き', back: o.back, more: { keys, lvs: o.more?.lvs }, items: [{ k, seed: newSeed(k) }] }); } };
   root.onchange = e => { const f = e.target.closest('.rub'); if (!f) return; const i = +f.dataset.i, on = $$('[data-r]', f).map(x => x.checked), r = S.res[i], p = problem(S.items[i]); r.rub = on; r.score = +essScore(p.ess, on).toFixed(3); r.right = r.score >= 1; regrade(S.items[i].k.slice(2), r.score); const m = state().mocks.find(x => x.t === S.mid); if (m) m.score = score100(); persist(); $('.rhead .big', root).innerHTML = `${score100()}<small>/ 100点</small>`; };
   root.oninput = root.onkeydown = null;

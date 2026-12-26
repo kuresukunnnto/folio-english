@@ -1,7 +1,7 @@
 /* オフライン対応：教材のファイルを最初にまとめて保存する。古い版は、新しい版を保存したときに消す */
-const CACHE="folio-v1";
+const CACHE="folio-v2";
 /* 動くのに必要なファイル。js/ を増やしたら足す(tests/content.test.mjs が抜けを調べる) */
-const APP=["./","css/app.css","js/app.js","js/core/bank.js","js/core/plan.js","js/core/store.js","js/core/weak.js","js/data/gram.js","js/data/index.js","js/data/parse.js","js/data/read1.js","js/data/read2.js","js/data/read3.js","js/data/read4.js","js/data/read5.js","js/data/waza.js","js/data/write.js","js/ui/dom.js","js/ui/install.js","js/ui/plan.js","js/ui/player.js","js/ui/read.js","js/ui/speak.js","icons/folio-192.png","icons/folio.svg","manifest.webmanifest"];
+const APP=["./","css/app.css","js/app.js","js/core/bank.js","js/core/plan.js","js/core/store.js","js/core/weak.js","js/data/gram.js","js/data/index.js","js/data/junior.js","js/data/listen.js","js/data/niji1.js","js/data/niji2.js","js/data/niji3.js","js/data/parse.js","js/data/pics.js","js/data/read1.js","js/data/read2.js","js/data/read3.js","js/data/read4.js","js/data/read5.js","js/data/waza.js","js/data/write.js","js/data/write2.js","js/ui/dom.js","js/ui/install.js","js/ui/paths.js","js/ui/plan.js","js/ui/player.js","js/ui/read.js","js/ui/speak.js","icons/folio-192.png","icons/folio.svg","manifest.webmanifest"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(APP.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("folio-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 async function save(c,req,res){
@@ -21,7 +21,8 @@ self.addEventListener("fetch",e=>{
       catch(err){const h=await c.match(u.origin+u.pathname);if(h)return h;throw err;}
     }
     const hit=await c.match(r);if(hit&&u.search)return hit;   // 版番号つきは中身が変わらないので保存分だけで足りる
-    try{const res=await fetch(r);if(res.ok)e.waitUntil(save(c,r,res.clone()));return res;}
+    // 新旧の js が混ざらないように、ブラウザの保存分ではなくサイトに更新を確かめる
+    try{const res=await fetch(r.url,{cache:"no-cache"});if(res.ok)e.waitUntil(save(c,r,res.clone()));return res;}
     catch(err){if(hit)return hit;throw err;}
   })());
 });

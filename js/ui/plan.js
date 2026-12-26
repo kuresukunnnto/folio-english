@@ -22,9 +22,9 @@ export function page(el) {
     <div class="row full"><button class="btn" data-plan="edit">計画を変える</button><button class="btn" data-plan="del">計画を消す</button></div></div>`;
 }
 function form(el, p) {
-  F ||= { lvl: p?.lvl || store.state().settings.lvl || ERAS[0], essay: p?.essay ?? true }; const d = new Date(); d.setDate(d.getDate() + 1);
+  F ||= { lvl: p?.lvl || store.state().settings.lvl || ERAS[0], essay: p?.essay ?? true, niji: p?.niji ?? true }; const d = new Date(); d.setDate(d.getDate() + 1);
   el.innerHTML = `<div class="phead"><div class="wrap"><h1>学習計画</h1><p>試験日から逆算して、毎日の課題を出します</p></div></div><div class="wrap pf"><label class="fld">試験の名前<input class="sq" id="pn" maxlength="30" value="${esc(F.name ?? p?.name ?? '')}" placeholder="例：共通テスト"></label><label class="fld">試験の日(まだ先なら、およその日で)<input class="sq" id="pd" type="date" min="${store.today(d)}" value="${esc(F.date ?? p?.date ?? '')}"></label>
-    <p class="fl0">どのレベルから始めますか?</p><div class="chips">${ERAS.map(l => `<button class="chip" data-plan="lvl" data-l="${l}" aria-pressed="${F.lvl === l}">${l}</button>`).join('')}</div><p class="fl0">英作文も入れますか?</p><div class="chips"><button class="chip" data-plan="ess" data-v="1" aria-pressed="${F.essay}">入れる</button><button class="chip" data-plan="ess" data-v="" aria-pressed="${!F.essay}">入れない</button></div>
+    <p class="fl0">どのレベルから始めますか?</p><div class="chips">${ERAS.map(l => `<button class="chip" data-plan="lvl" data-l="${l}" aria-pressed="${F.lvl === l}">${l}</button>`).join('')}</div><p class="fl0">英作文も入れますか?</p><div class="chips"><button class="chip" data-plan="ess" data-v="1" aria-pressed="${F.essay}">入れる</button><button class="chip" data-plan="ess" data-v="" aria-pressed="${!F.essay}">入れない</button></div><p class="fl0">国公立の二次(記述・リスニング)の対策も入れますか?</p><div class="chips"><button class="chip" data-plan="niji" data-v="1" aria-pressed="${F.niji}">入れる</button><button class="chip" data-plan="niji" data-v="" aria-pressed="${!F.niji}">入れない</button></div>
     <label class="fld">このアプリに使える時間(1日)<select id="pm">${[15, 20, 30, 45, 60, 90, 120].map(n => `<option value="${n}" ${n === +(F.min ?? p?.min ?? 30) ? 'selected' : ''}>${n}分</option>`).join('')}</select></label>
     <div class="row"><button class="btn pri" data-plan="save">この内容で計画をつくる</button>${p ? '<button class="btn" data-plan="cancel">やめる</button>' : ''}</div></div>`;
 }
@@ -34,9 +34,9 @@ export async function click(d, go) {
   const p = store.state().plan, a = d.plan;
   if (a === 'ck') { store.planDone(d.id, !(p.done || {})[d.id]); return true; }
   if (a === 'go') { go(d.g, d.id, d.u); return false; }
-  if (a === 'edit') { F = { lvl: p.lvl, essay: p.essay }; return true; } if (a === 'cancel') { F = null; return true; }
+  if (a === 'edit') { F = { lvl: p.lvl, essay: p.essay, niji: p.niji !== false }; return true; } if (a === 'cancel') { F = null; return true; }
   if (a === 'del') { if (!await ask('学習計画を消しますか? 解いた記録は残ります。', '消す')) return false; store.setPlan(null); F = null; return true; }
-  keep(); if (a === 'lvl') { F.lvl = d.l; return true; } if (a === 'ess') { F.essay = !!d.v; return true; }
-  if (a === 'save') { if (!F.date || F.date <= store.today()) { toast('あした以降の試験の日を選んでください'); return false; } store.setPlan({ name: F.name, date: F.date, min: F.min, essay: F.essay, lvl: F.lvl, done: p?.done || {} }); store.setting('lvl', F.lvl); F = null; toast('計画をつくりました'); return true; }
+  keep(); if (a === 'lvl') { F.lvl = d.l; return true; } if (a === 'ess') { F.essay = !!d.v; return true; } if (a === 'niji') { F.niji = !!d.v; return true; }
+  if (a === 'save') { if (!F.date || F.date <= store.today()) { toast('あした以降の試験の日を選んでください'); return false; } store.setPlan({ name: F.name, date: F.date, min: F.min, essay: F.essay, niji: F.niji, lvl: F.lvl, done: p?.done || {} }); store.setting('lvl', F.lvl); F = null; toast('計画をつくりました'); return true; }
   return false;
 }

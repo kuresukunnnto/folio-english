@@ -14,6 +14,7 @@ X 2 | When ( ) this camera? | did you buy | have you bought // do you buy // wer
 O 私はこんなに美しい湖を見たことがない。 | I / have never / seen / such / a beautiful lake. | such a + 形容詞 + 名詞 の順。so を使うなら so beautiful a lake になる。
 O あなたはどれくらいの間ここで待っているのですか。 | How long / have you / been / waiting / here? | 今まで続いている動作は、現在完了進行形 have been 〜ing。
 O 家に着いたら電話します。 | I / will call / you / when / I get / home. | when の中は未来でも現在形の get。home は副詞なので to はいらない。
+X 2 | It ( ) since this morning, and it still hasn't stopped. | has been raining | is raining // was raining // rained | 朝から始まって、今も続いている動作。 | 動作が過去から今まで続いているときは**現在完了進行形 have been 〜ing**。 | know や live のような状態を表す動詞は、ふつう have known / have lived の形で継続を表す。
 @ g-to | g | 中3 | 不定詞と動名詞
 P to 不定詞の3つの働き | 「〜すること」(名詞)、「〜するための」(名詞を後ろから説明)、「〜するために・〜して」(目的や感情の原因)。基本の気持ちは**これから向かう**こと。
 P 動名詞 | **〜ing** で「〜すること」。すでにしている、くり返している感じがある。**前置詞の後ろは必ず動名詞**。
