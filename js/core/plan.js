@@ -28,7 +28,7 @@ export function tasks(p, now = new Date()) {
   } else {
     const ex = p.niji !== false, weak = [...byLine.r, ...byLine.g, ...(ex ? byLine.s : [])].sort((a, b) => mastery(a).m - mastery(b).m).slice(0, 6), u = weak[day % weak.length];
     out.push({ id: d + ':x', line: u.line, name: u.name, note: '弱かった単元をもう一度', go: 'unit', u: u.id });
-    if (ph === 2 || day % 3 === 0) { const M = [['k', '共通テスト型の読解'], ...(ex ? [['t', '東大型の模試(120分)'], ['li', 'リスニング集中'], ['nm', '二次ミニ模試']] : []), ['s', '私大・国公立 標準の模試'], ['d', '難関の読解']], m = M[(ph === 2 ? day : Math.floor(day / 3)) % M.length]; T('mock', 'r', m[1], '時間を計って解き、まちがいを直す', 'mock:' + m[0]); }
+    if (ph === 2 || day % 3 === 0) { const M = [['kr1', '共通テスト リーディング(80分)'], ['kl1', '共通テスト リスニング(30分)'], ['kr2', '共通テスト リーディング(80分)'], ['kl2', '共通テスト リスニング(30分)'], ['k', '共通テスト型の読解'], ...(ex ? [['t', '東大型の模試(120分)'], ['li', 'リスニング集中'], ['nm', '二次ミニ模試']] : []), ['s', '私大・国公立 標準の模試'], ['d', '難関の読解']], m = M[(ph === 2 ? day : Math.floor(day / 3)) % M.length]; T('mock', 'r', m[1], '時間を計って解き、まちがいを直す', 'mock:' + m[0]); }
     else if (p.essay) T('ess', 'c', '英作文', '1題を書いて、観点ごとに採点する', 'ess');
   }
   const R = Object.entries(state().read).filter(([id, r]) => UNIT[id] && today(new Date(r.t)) !== d).sort((a, b) => a[1].t - b[1].t);

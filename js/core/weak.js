@@ -10,7 +10,7 @@ export const CAUSE = {
   time: ['時間が足りなかった', '一度わかった文章を、音声に合わせてくり返し読みましょう。知らない文章を増やすより、読む速さが上がります。'],
 };
 /** 答え方から、つまずきの種類を推しはかる。本人が選び直せる */
-export const guess = (k, r) => { const t = k.split('.')[1]; return t === 'i' ? 'find' : t !== 'q' ? 'form' : (r.inputs || []).some(v => v !== '' && v != null) ? 'para' : 'find'; };
+export const guess = (k, r) => { const t = k.split('.')[1]; return t === 'i' || t === 't' ? 'find' : t !== 'q' ? 'form' : (r.inputs || []).some(v => v !== '' && v != null) ? 'para' : 'find'; };
 const w = (t, now) => Math.pow(.5, (now - t) / (21 * DAY)); // 3週間で重みが半分
 /** 種類ごとの弱さ 0〜。解いたことのないものは対象にしない */
 export function ranking(now = Date.now()) {

@@ -15,7 +15,7 @@ export const READS = [...byLine.r, ...byLine.s];
 /** 英語で書く課題だけ(日本語の記述は、二次の単元の中で出す) */
 export const ESSC = ESS.filter(e => !e.jp);
 /** 長文の形式を、さがしやすい種類にまとめる */
-export const FORMS = { 論説: ['論説', '説明文', 'ニュース記事', '伝記'], 物語: ['物語', '小説', '随筆', 'ブログ・随筆'], 会話: ['会話', '討論', 'インタビュー', '2つの意見', 'メール'], 資料: ['グラフ・資料', '案内・広告', '案内と時刻表', '複数資料', 'レビュー比較', 'データと報告', '発表準備'], 記述: ['要約', '和訳', '内容説明', '文補充', '誤り探し'], 音声: ['リスニング'] };
+export const FORMS = { 論説: ['論説', '説明文', 'ニュース記事', '伝記'], 物語: ['物語', '小説', '随筆', 'ブログ・随筆'], 会話: ['会話', '討論', 'インタビュー', '2つの意見', 'メール'], 資料: ['グラフ・資料', '案内・広告', '案内と時刻表', '複数資料', 'レビュー比較', 'データと報告', '発表準備', 'メッセージ', '調査報告', '意見と資料', '文章の推敲'], 記述: ['要約', '和訳', '内容説明', '文補充', '誤り探し'], 音声: ['リスニング'] };
 export const formOf = u => Object.keys(FORMS).find(k => FORMS[k].includes(u.form));
 export const ESS_BY_ID = Object.fromEntries(ESS.map(e => [e.id, e]));
 export const cut = (s, n) => s.length > n ? s.slice(0, n) + '…' : s;
@@ -33,12 +33,16 @@ const choice = (r, ans, wrong) => { const c = r.shuffle([ans, ...wrong]); return
 
 /** 根拠の文がある段落の番号(1から)。表やグラフなら0 */
 export const evPara = (u, q) => q.ev === '*' ? 0 : u.body.filter(b => b.t === 'p').findIndex(b => plain(b.en).includes(plain(q.ev))) + 1;
-const TIP = { 図表: '条件に番号をつけて、表やグラフに1つずつ当てはめましょう。', 計算: '必要な数字だけを本文から抜き出し、式にしてから計算しましょう。', 指示語: '直前の1〜2文から候補を選び、下線部に入れて読んでみましょう。', 空所: '空所の前後の文が、逆・理由・言いかえ・例のどれでつながるかを決めましょう。', 主旨: '例や数字ではなく、くり返し出てくる主張と、最後の段落を見ましょう。', 順序: 'いちばん最初と、いちばん最後だけを先に決めましょう。', 心情: '気持ちを表す単語より、行動や体の様子を見ましょう。', 内容: '設問の言葉が、本文のどこで言いかえられているかをさがしましょう。', 意図: 'その人が、なぜそう言ったのかを、直前の発言から考えましょう。', 推測: '書いてあることを2つ組み合わせて、言えることだけを選びましょう。' };
+const TIP = { 図表: '条件に番号をつけて、表やグラフに1つずつ当てはめましょう。', 計算: '必要な数字だけを本文から抜き出し、式にしてから計算しましょう。', 指示語: '直前の1〜2文から候補を選び、下線部に入れて読んでみましょう。', 空所: '空所の前後の文が、逆・理由・言いかえ・例のどれでつながるかを決めましょう。', 主旨: '例や数字ではなく、くり返し出てくる主張と、最後の段落を見ましょう。', 順序: 'いちばん最初と、いちばん最後だけを先に決めましょう。', 推敲: '先生のコメントが何を求めているかを一言で言ってから、前後の文につながるものを選びましょう。', スライド: 'スライドの見出しを段落の番号と結びつけ、その段落だけを読み直しましょう。', '事実と意見': '数字や記録で、だれでも確かめられるなら事実です。', 正誤の組: 'A と B を別々に、○か×かを決めてから、組み合わせを選びましょう。', 資料の照合: '1つ目の資料で見つけた条件を、2つ目の資料に当てはめましょう。', '2つ選ぶ': '1つずつ○×をつけて、○が2つになるか確かめましょう。', アウトライン: 'どの資料をもとにするかの指定を、先に確かめましょう。', '資料の読み取り': '何の割合か、だれに聞いた調査かを見てから、数を比べましょう。', 立場と理由: '自分の立場を一言で書き、同じ結論になる人だけを選びましょう。', 表うめ: '時刻や数は、「〜と同じ」「〜の2倍」のように、間接的に言われることがあります。', 条件: '人を縦、条件を横にした表に、○と×を書きこみながら聞きましょう。', 人数: '最後にどうすると言ったかで数えましょう。', 心情: '気持ちを表す単語より、行動や体の様子を見ましょう。', 内容: '設問の言葉が、本文のどこで言いかえられているかをさがしましょう。', 意図: 'その人が、なぜそう言ったのかを、直前の発言から考えましょう。', 推測: '書いてあることを2つ組み合わせて、言えることだけを選びましょう。' };
 /** 誤り探しの段落にある下線部 [全体, 記号, 英文] */
 export const marksOf = (u, p) => [...u.body.filter(b => b.t === 'p')[p - 1].en.matchAll(/_\(([a-e])\) (.+?)_/g)];
+/** 選択肢の並び。表うめと、本文の位置 [A]〜[D] は、いつも同じ順にする */
+const options = (r, q) => { if (q.kind !== '表うめ' && !/^\[[A-D]\]$/.test(q.a)) return choice(r, q.a, q.w); const c = [q.a, ...q.w].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); return { type: 'choice', choices: c, ans: String(c.indexOf(q.a)) }; };
+const grp = q => q.g === undefined ? {} : { grp: q.g };
 const ALLEX = UNITS.flatMap(u => u.exs);
 const G = {
-  q: { name: '長文の設問', n: u => u.qs.length, make(u, i, r) { const q = u.qs[i], p = evPara(u, q); return { pass: u, tag: q.kind, ev: q.ev, q: q.q, fields: [choice(r, q.a, q.w)], hint: TIP[q.kind] || (p ? `第${p}段落をもう一度読みましょう。` : '表やグラフを見直しましょう。'), sol: [q.s, ...(p ? [`根拠(第${p}段落): ${plain(q.ev)}`] : [])] }; } },
+  q: { name: '長文の設問', n: u => u.qs.length, make(u, i, r) { const q = u.qs[i], p = evPara(u, q); return { pass: u, ...grp(q), tag: q.kind, ev: q.ev, q: q.q, fields: [options(r, q)], hint: TIP[q.kind] || (u.listen ? '聞こえた単語と同じ語ではなく、同じ中身の選択肢をさがしましょう。' : p ? `第${p}段落をもう一度読みましょう。` : '表やグラフを見直しましょう。'), sol: [q.s, ...(p ? [`根拠(第${p}段落): ${plain(q.ev)}`] : [])] }; } },
+  t: { name: '選んで組み合わせる', n: u => u.ts.length, make(u, i, r) { const q = u.ts[i], c = r.shuffle([...q.a, ...q.w]); return { pass: u, ...grp(q), tag: q.kind, ev: q.ev, q: q.q, fields: [{ type: 'pick', choices: c, n: q.a.length, any: q.any, ans: q.a.map(x => c.indexOf(x)).join(',') }], hint: TIP[q.kind] || TIP.内容, sol: [q.s] }; } },
   i: { name: '文を補う', n: u => u.ins?.ans.length || 0, make(u, i) { const { choices, ans, sols } = u.ins; return { pass: u, tag: '文補充', ev: `[${i + 1}]`, q: `空所[${i + 1}]に入れるのに、最も適当な文を選びなさい。`, fields: [{ type: 'choice', choices, ans: String(ans[i]) }], hint: '空所の直後の this、that、they、逆接の言葉が、何を受けているかを見ましょう。', sol: [sols[i]] }; } },
   f: { name: '誤りを探す', n: u => u.errs.length, make(u, i) { const e = u.errs[i], L = marksOf(u, e.p), x = L.find(m => m[1] === e.l); return { pass: u, tag: '誤り探し', ev: x[2], q: `第${e.p}段落の下線部(a)〜(e)のうち、直すべき誤りがあるものを1つ選びなさい。`, fields: [{ type: 'choice', choices: L.map(m => `(${m[1]}) ${m[2]}`), ans: String(L.indexOf(x)) }], hint: '主語と動詞の数、時制、受け身、関係詞、前置詞を順に点検します。文法が正しければ、段落の流れに合わない語を疑いましょう。', sol: [`(${e.l}) を **${e.fix}** に直します。`, e.s] }; } },
   o: { name: '語句を並べかえる', n: u => u.os.length, make(u, i, r) { const o = u.os[i], ps = isRead(u); let c = r.shuffle(o.parts); for (let t = 0; t < 9 && c.join(' ') === o.parts.join(' '); t++) c = r.shuffle(o.parts); return { ...(ps ? { pass: u, tag: '並べかえ', ev: '*' } : {}), q: ps ? o.ja : `日本語に合うように、語句を並べかえなさい。\n**${o.ja}**`, fields: [{ type: 'order', parts: c, ans: o.parts.join(' ') }], hint: `最初は「${o.parts[0]}」です。次に、動詞をさがしましょう。`, sol: [o.s] }; } },
@@ -76,9 +80,15 @@ export function problem({ k, seed }) {
 export const norm = s => String(s).normalize('NFKC').replace(/[\s・「」『』“”"‘’'()（）.,、。?!-]/g, '').toLowerCase();
 /** 並べかえの答え「2,0,1」を英文に直す */
 export const orderText = (v, f) => v ? String(v).split(',').map(i => f.parts[+i]).join(' ') : '';
+/** 選んで組み合わせる答えを、読める形に直す */
+export const pickText = (v, f) => String(v).split(',').map((j, i) => `${f.any ? '・' : `${i + 1}. `}${f.choices[+j]}`).join('\n');
+const inOrder = v => String(v).split(',').map(Number).sort((a, b) => a - b).join();
+/** 選択肢を1つ押したあとの答え。もう選んであれば外し、いっぱいなら変えない */
+export const toggle = (v, x, n = Infinity) => { const L = v ? v.split(',') : []; return (L.includes(x) ? L.filter(y => y !== x) : L.length < n ? [...L, x] : L).join(','); };
 /** 答えの判定 'ok' | 'ng' | 'err'(空欄、並べかけ) */
 export function grade(v, f) {
   if (v === '' || v == null) return 'err'; if (f.type === 'choice') return String(v) === f.ans ? 'ok' : 'ng';
+  if (f.type === 'pick') return String(v).split(',').length < f.n ? 'err' : (f.any ? inOrder(v) === inOrder(f.ans) : v === f.ans) ? 'ok' : 'ng';
   return String(v).split(',').length < f.parts.length ? 'err' : orderText(v, f) === f.ans ? 'ok' : 'ng';
 }
 /** 英作文で、観点ごとに必要な言葉が入っているかを見る */
@@ -107,7 +117,7 @@ export function makeSet(keys, n, lvs) {
 }
 
 // ---- 模試のかたち ----
-const reads = (...e) => byLine.r.filter(u => !u.listen && e.includes(u.era)), grams = (...e) => byLine.g.filter(u => e.includes(u.era));
+const reads = (...e) => byLine.r.filter(u => !u.listen && !u.dai && e.includes(u.era)), grams = (...e) => byLine.g.filter(u => e.includes(u.era));
 const passes = (r, us, n) => r.shuffle(us).slice(0, n).sort((a, b) => UNITS.indexOf(a) - UNITS.indexOf(b)).flatMap(u => passItems(u, 5, r));
 const gr = (r, us, n) => r.shuffle(us.flatMap(u => [...u.xs.map((_, i) => ({ k: `${u.id}.x${i + 1}`, seed: 1 + r.int(998) })), ...u.os.map((_, i) => ({ k: u.id + '.o', seed: i * 1000 + 1 + r.int(998) }))])).slice(0, n);
 /** 二次の単元を形式で選ぶ。w は1題の配点の目安(記述と選択で変えられる) */
@@ -116,11 +126,18 @@ const write = (type, w) => r => { const L = ESSC.filter(e => e.type === type.t &
 const SUM = niji('要約', 10), INS = niji('文補充', 2), ERR = niji('誤り探し', 2), TRA = niji('和訳', 4), NOV = niji(['小説', '随筆'], 5, 3), EXPL = niji('内容説明', 10, 4);
 /** 東大型のリスニング。A と B は内容がつながった組、C は別の講義 */
 const LIS = w => r => { const a = r.int(2) ? ['s-lis1', 's-lis2'] : ['s-lis4', 's-lis5'], c = r.int(2) ? 's-lis3' : 's-lis6'; return [...a, c].flatMap(id => unitItems(UNIT[id], 1 + r.int(998)).map(x => ({ ...x, w }))); };
+/** 本番と同じ構成の共通テスト。line は r か l、no は回。w は配点 */
+export const kyoUnits = (line, no) => byLine.r.filter(u => u.dai && u.no === no && !!u.listen === (line === 'l'));
+const kyo = (line, no) => r => kyoUnits(line, no).flatMap(u => unitItems(u, 1 + r.int(998)).map((x, i) => ({ ...x, w: u.pt[i] })));
 export const MOCKS = [
   { id: 'jh', name: '中学英語 総復習', note: '中1から中3の文法と並べかえ、やさしい長文2題', n: 25, min: 25, make: r => [...gr(r, grams('中1・2'), 13), ...gr(r, grams('中3'), 6), ...r.shuffle(reads('中1・2')).slice(0, 2).flatMap(u => passItems(u, 3, r))] },
   { id: 'j', name: '高校入試レベル', note: '中3の長文3題と、文法・並べかえ', n: 20, min: 25, make: r => [...gr(r, grams('中3'), 8), ...passes(r, reads('中3'), 3)] },
   { id: 'h', name: '高1・高2の実力', note: '高校基礎の長文3題と、文法・並べかえ', n: 25, min: 40, make: r => [...gr(r, grams('高1', '高2'), 10), ...passes(r, reads('高1', '高2'), 3)] },
-  { id: 'k', name: '共通テスト型 読解', note: '資料・物語・意見文など、長文4題', n: 20, min: 40, make: r => passes(r, reads('共通テスト'), 4) },
+  ...[1, 2].flatMap(no => [
+    { id: 'kr' + no, kyo: 1, name: `共通テスト リーディング ${no === 1 ? '第1回' : '第2回'}`, note: '本番と同じ8大問・100点満点', n: 33, min: 80, make: kyo('r', no) },
+    { id: 'kl' + no, kyo: 1, name: `共通テスト リスニング ${no === 1 ? '第1回' : '第2回'}`, note: '本番と同じ6大問・100点満点。音声の回数も本番どおり', n: 34, min: 30, make: kyo('l', no) },
+  ]),
+  { id: 'k', kyo: 1, name: '共通テスト型 読解', note: '資料・物語・意見文など、長文4題', n: 20, min: 40, make: r => passes(r, reads('共通テスト'), 4) },
   { id: 's', name: '私大・国公立 標準', note: '論説など長文2題と、文法・語法', n: 20, min: 40, make: r => [...gr(r, grams('共通テスト', '標準'), 10), ...passes(r, reads('標準'), 2)] },
   { id: 'd', name: '難関 読解', note: '難関レベルの長文2題。内容説明と空所が中心', n: 10, min: 35, make: r => passes(r, reads('難関'), 2) },
   { id: 'g', name: '文法 総合', note: '4択と並べかえを、全範囲から', n: 20, min: 15, make: r => gr(r, byLine.g, 20) },
@@ -140,7 +157,7 @@ export const SPRINT = { a: ['中学・高1の文法', EX.filter(e => ['中1・2'
 export const BOOKS = [
   { id: 1, name: '文法', mark: '白', note: '4択。指針と注意つき。読むための文法から', line: 'g', kinds: ['x'] },
   { id: 2, name: '並べかえ', mark: '黄', note: '語順の感覚をつける。英作文の土台にもなる', line: 'g', kinds: ['o'] },
-  { id: 3, name: '長文', mark: '青', note: '設問を1問ずつ。本文を見ながら解ける', line: 'r', kinds: ['q'] },
+  { id: 3, name: '長文', mark: '青', note: '設問を1問ずつ。本文を見ながら解ける', line: 'r', kinds: ['q', 't'] },
   { id: 5, name: '二次', mark: '金', note: '文補充、誤り探し、リスニング、長い文章の選択問題', line: 's', kinds: ['i', 'f', 'q', 'o'] },
 ];
 /** 1冊の1単元分 [{k, i}]。i は項目番号なので、教材を足しても記録はずれない */
