@@ -13,6 +13,10 @@
 //   D 種類 | 問い | 上限の字数(0=なし) | 模範解答 | 観点=配点=語,語 // 観点=配点=語,語 | 解説   (記述。配点の合計は100。語はどれか1つあればよい)
 //   I 選択肢 // 選択肢 // … | [1]から順に正解の番号 | 解説 // 解説 …   (文補充)
 //   F 段落番号 | 記号 | 正しい形 | 解説   (誤り探し。段落の中の _(a) text_ から _(e) text_ のうち1つ)
+// 共通テスト型の単元(id が k-r回-大問 か k-l回-大問)。次の行も使える。選択肢の {{名前:条件}} は draw.js のイラストになる
+//   A 見出し | 読み上げの回数      ここから次の A までの B・G・C・Q・T が、1本の音声とその設問になる(G と C は、聞く前から見える)
+//   T 種類 | 問い | 正解 // 正解 … | 使わない選択肢 // … | 順 か 組 | 根拠 | 解説   (順=正解を並べた順に選ぶ、組=順番は問わない。どちらも全部合って正解)
+//   Z 設問ごとの配点(Q と T を、書いた順に)
 // 形式が「リスニング」の単元は、本文が台本になる。会話は「名前: 」で始めると、声の高さが変わる
 // 文法・英作文の単元
 //   @ id | 路線(g文法 c英作文) | レベル | 単元名
@@ -21,6 +25,8 @@
 //   O 日本語 | 語句 / 語句 / 語句(正しい順。文末の記号は最後の語句につける) | 解説
 //   E 日本語 | 英語                             (英作文で使う表現)
 // 学習記録は「単元.種類.番号」で残るので、Q・D・I・F・X・O を足すときは単元の最後に足すこと
+/** id から、共通テスト型の回と大問の番号を読む */
+const kyo = id => { const m = id.match(/^k-[rl](\d)-(\d)$/); return m ? { set: '', no: +m[1], dai: +m[2] } : {}; };
 export function parse(...texts) {
   const out = []; let u = null;
   texts.forEach((text, n) => text.split('\n').forEach((raw, i) => {
@@ -28,18 +34,22 @@ export function parse(...texts) {
     const t = l[0], f = l.slice(2).split(' | ').map(s => s.trim()), bad = m => { throw new Error(`教材${n + 1}の${i + 1}行目: ${m}: ${l.slice(0, 70)}`); };
     const need = (...c) => { if (!c.includes(f.length)) bad(`${t}は${c.join('か')}項目(いまは${f.length})`); };
     if (l[1] !== ' ') bad('行の種類');
-    if (t === '#' || t === '$') { need(6); u = { id: f[0], line: t === '#' ? 'r' : 's', listen: f[3] === 'リスニング', era: f[1], name: f[2], form: f[3], topic: f[4], title: f[5], set: '', head: [], body: [], gloss: [], qs: [], syn: [], trans: [], sum: '', pts: [], ng: [], xs: [], os: [], exs: [], ds: [], ins: null, errs: [], seq: [] }; out.push(u); return; }
-    if (t === '@') { need(4); u = { id: f[0], line: f[1], era: f[2], name: f[3], pts: [], ng: [], xs: [], os: [], exs: [], qs: [], body: [], gloss: [], ds: [], ins: null, errs: [], seq: [] }; out.push(u); return; }
+    if (t === '#' || t === '$') { need(6); u = { id: f[0], line: t === '#' ? 'r' : 's', listen: f[3] === 'リスニング', era: f[1], name: f[2], form: f[3], topic: f[4], title: f[5], set: '', head: [], body: [], gloss: [], qs: [], syn: [], trans: [], sum: '', pts: [], ng: [], xs: [], os: [], exs: [], ds: [], ins: null, errs: [], ts: [], seq: [], ...kyo(f[0]) }; out.push(u); return; }
+    if (t === '@') { need(4); u = { id: f[0], line: f[1], era: f[2], name: f[3], pts: [], ng: [], xs: [], os: [], exs: [], qs: [], body: [], gloss: [], ds: [], ins: null, errs: [], ts: [], seq: [] }; out.push(u); return; }
     if (!u) bad('単元の前に項目がある');
-    const last = u.body.at(-1), three = s => { const w = s.split(' // '); if (w.length !== 3 && !(u.line === 's' && w.length === 4)) bad('誤答は3つ(二次は4つでもよい)'); return w; };
+    const last = u.body.at(-1), three = s => { const w = s.split(' // '); if (w.length !== 3 && !(u.line === 's' && w.length === 4) && !(u.dai && w.length === 5)) bad('誤答は3つ(二次は4つ、共通テストの表うめは5つでもよい)'); return w; };
+    const gi = u.groups ? { g: u.groups.length - 1 } : {};
     if (t === 'S') u.set = l.slice(2);
+    else if (t === 'A') { need(2); (u.groups ||= []).push({ name: f[0], times: +f[1] }); }
+    else if (t === 'T') { need(7); const a = f[2].split(' // '), w = f[3].split(' // '); if (!'組順'.includes(f[4])) bad('Tは組か順'); u.seq.push(['t', u.ts.length]); u.ts.push({ kind: f[0], q: f[1], a, w, any: f[4] === '組', ev: f[5], s: f[6], ...gi }); }
+    else if (t === 'Z') u.pt = l.slice(2).split(',').map(Number);
     else if (t === 'H') u.head = l.slice(2).split(' // ');
-    else if (t === 'B') u.body.push({ t: 'p', en: l.slice(2), ja: '' });
+    else if (t === 'B') u.body.push({ t: 'p', en: l.slice(2), ja: '', ...gi });
     else if (t === 'J') { if (!last || last.ja) bad('訳の相手がない'); last.ja = l.slice(2); }
-    else if (t === 'G') { if (f.length < 3) bad('表の行がない'); const rows = f.slice(1).map(r => r.split(';')); if (rows.some(r => r.length !== rows[0].length)) bad('表の列の数'); u.body.push({ t: 'table', title: f[0], rows, ja: '' }); }
-    else if (t === 'C') { need(4); u.body.push({ t: 'bar', title: f[1], unit: f[2], data: f[3].split(';').map(x => x.split(':')).map(([n, v]) => [n, +v]), ja: '' }); }
+    else if (t === 'G') { if (f.length < 3) bad('表の行がない'); const rows = f.slice(1).map(r => r.split(';')); if (rows.some(r => r.length !== rows[0].length)) bad('表の列の数'); u.body.push({ t: 'table', title: f[0], rows, ja: '', ...gi }); }
+    else if (t === 'C') { need(4); u.body.push({ t: 'bar', title: f[1], unit: f[2], data: f[3].split(';').map(x => x.split(':')).map(([n, v]) => [n, +v]), ja: '', ...gi }); }
     else if (t === 'W') { need(2); const [w, d] = f[0].slice(2).split('='); if (!'nvadicp'.includes(f[0][0]) || f[0][1] !== ' ' || !d) bad('Wの書き方'); u.gloss.push({ c: f[0][0], w, d, m: f[1] }); }
-    else if (t === 'Q') { need(6); u.seq.push(['q', u.qs.length]); u.qs.push({ kind: f[0], q: f[1].replace(/\\n/g, '\n'), a: f[2], w: three(f[3]), ev: f[4], s: f[5] }); }
+    else if (t === 'Q') { need(6); u.seq.push(['q', u.qs.length]); u.qs.push({ kind: f[0], q: f[1].replace(/\\n/g, '\n'), a: f[2], w: three(f[3]), ev: f[4], s: f[5], ...gi }); }
     else if (t === 'K') { need(2); u.syn.push(f); }
     else if (t === 'V') { need(3); u.trans.push({ en: f[0], ja: f[1], pt: f[2] }); }
     else if (t === 'M') u.sum = l.slice(2);

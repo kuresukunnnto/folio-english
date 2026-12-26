@@ -1,10 +1,11 @@
 // 長文の画面: 本文(語注・段落ごとの訳・音声・読む速さ)、設問、精読、訳と要約
 import { $, $$, esc, rich, ansHTML, icon, tabs, tabOf, setTab, toast, fmtTime, rubHTML } from './dom.js';
-import { problem, grade, unitItems, plain, evPara, essCheck, essScore, essLen, charCount } from '../core/bank.js';
+import { UNIT, pickText, toggle, problem, grade, unitItems, plain, evPara, essCheck, essScore, essLen, charCount } from '../core/bank.js';
 import * as store from '../core/store.js';
 import { CAUSE, guess } from '../core/weak.js';
 import * as sp from './speak.js';
 import { PICS } from '../data/pics.js';
+import { isPic } from '../data/draw.js';
 const st = store.state, reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /* ---------- 本文 ---------- */
@@ -30,10 +31,18 @@ const barHTML = b => { const mx = Math.max(...b.data.map(d => d[1])); return `<f
 /** 英作文の課題につく絵・表・グラフ */
 export const figHTML = e => e.pic ? PICS[e.pic] : e.fig ? `<div class="efig">${e.fig.t === 'table' ? tableHTML(e.fig) : barHTML(e.fig)}</div>` : '';
 /** 本文。ja=訳のボタンをつける、evs=[[設問番号, 根拠の文]] */
-export function bodyHTML(u, { ja = false, evs = [], gloss = true } = {}) {
-  const G = gloss ? u.gloss.map(g => ({ ...g })) : []; let n = 0;
-  return `${u.head.length ? `<div class="mh2">${u.head.map(h => { const i = h.indexOf(': '); return `<p><b>${esc(h.slice(0, i))}</b>${esc(h.slice(i + 2))}</p>`; }).join('')}</div>` : ''}${u.body.map((b, i) => `<div class="para${b.t === 'p' ? '' : ' fig'}" data-p="${i}">${b.t === 'p' ? `<p lang="en"><small class="pn2">${++n}</small>${enHTML(b.en, G, evs)}</p>` : b.t === 'table' ? tableHTML(b) : barHTML(b)}${ja ? `<button class="jb" data-ja="${i}" aria-expanded="false">訳</button><p class="ja" hidden>${esc(b.ja)}</p>` : ''}</div>`).join('')}`;
+export function bodyHTML(u, { ja = false, evs = [], gloss = true, only } = {}) {
+  const G = gloss ? u.gloss.map(g => ({ ...g })) : []; let n = 0, last = -1;
+  // 音声が何本もある単元では、1本ごとに見出しをつける。only はその中の1本だけを出すとき
+  const cap = b => { if (b.g === undefined || b.g === last) return ''; last = b.g; return `<h3 class="gh">${esc(u.groups[b.g].name)}</h3>`; };
+  return `${u.head.length ? `<div class="mh2">${u.head.map(h => { const i = h.indexOf(': '); return `<p><b>${esc(h.slice(0, i))}</b>${esc(h.slice(i + 2))}</p>`; }).join('')}</div>` : ''}${u.body.map((b, i) => { const no = b.t === 'p' ? ++n : 0; return only !== undefined && b.g !== only ? '' : `${cap(b)}<div class="para${b.t === 'p' ? '' : ' fig'}" data-p="${i}">${b.t === 'p' ? `<p lang="en"><small class="pn2">${no}</small>${enHTML(b.en, G, evs)}</p>` : b.t === 'table' ? tableHTML(b) : barHTML(b)}${ja ? `<button class="jb" data-ja="${i}" aria-expanded="false">訳</button><p class="ja" hidden>${esc(b.ja)}</p>` : ''}</div>`; }).join('')}`;
 }
+/** 1本の音声についている表とグラフ。聞く前から見せる */
+export const boardHTML = (u, g) => u.body.filter(b => b.g === g && b.t !== 'p').map(b => `<div class="para fig">${b.t === 'table' ? tableHTML(b) : barHTML(b)}</div>`).join('');
+/** いくつか選ぶ問題。attr(j) は、ボタンにつける印 */
+export const pickHTML = (f, v, attr, done) => { const on = v ? v.split(',') : [], ok = f.ans.split(','); return `<p class="pkn">${f.any ? `${f.n}つ選ぶ(順番は問わない)` : `${f.n}つを、順番どおりに押す`}</p><div class="${chCls(f.choices)}">${f.choices.map((c, j) => { const k = on.indexOf(String(j)), a = ok.indexOf(String(j)); return `<button type="button" class="choice pk${done ? a >= 0 ? ' good' : k >= 0 ? ' bad' : '' : ''}" lang="en" ${attr(j)} aria-pressed="${k >= 0}" ${done ? 'disabled' : ''}><i class="pkb">${done ? a >= 0 ? f.any ? '○' : a + 1 : '' : k >= 0 ? f.any ? '✓' : k + 1 : ''}</i><span>${rich(c)}</span></button>`; }).join('')}</div>`; };
+/** 選択肢の並べ方。イラストは2列にする */
+export const chCls = c => `choices${isPic(c[0]) ? /^\{\{chart/.test(c[0]) ? ' charts' : ' pics' : ''}`;
 
 /* ---------- 音声 ---------- */
 const RATES = [.7, .85, 1, 1.15, 1.3], rateSel = () => `<select data-rate aria-label="音声の速さ">${RATES.map(x => `<option value="${x}" ${x === (st().settings.rate || 1) ? 'selected' : ''}>${x}倍</option>`).join('')}</select>`;
@@ -41,16 +50,17 @@ const sayIn = (id, label) => { const on = sp.speaking() === id; return `${icon(o
 const sayBtn = (id, label, cls = '') => `<button class="btn ${cls}" data-say="${id}" data-label="${label}">${sayIn(id, label)}</button>`;
 /** 音声のボタンと、読んでいる段落の印を、いまの状態に合わせる */
 const paint = i => { $$('[data-say]').forEach(b => { b.innerHTML = sayIn(b.dataset.say, b.dataset.label); }); $$('.para.now').forEach(x => x.classList.remove('now')); const x = i === undefined ? null : $(`#psg [data-p="${i}"]`); x?.classList.add('now'); return x; };
-/** 単元の英文を読み上げる。読み上げ中なら止める */
-export function toggleSay(u) {
-  if (sp.speaking() === u.id) { sp.stop(); paint(); return; }
-  sp.speak(u.id, u.body.map((x, i) => ({ ...x, i })).filter(x => x.t === 'p').map(x => ({ i: x.i, en: x.en })), i => { const x = paint(i); if (!quiet) x?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, err => { paint(); if (err) toast('この端末では英語の音声を使えませんでした'); });
+/** 単元(「単元#番号」なら、その中の1本)の英文を読み上げる。読み上げ中なら止める */
+export function toggleSay(key, { times = 1, onDone = () => {} } = {}) {
+  if (sp.speaking() === key) { sp.stop(); paint(); return; }
+  const [id, g] = key.split('#'), u = UNIT[id];
+  sp.speak(key, u.body.map((x, i) => ({ ...x, i })).filter(x => x.t === 'p' && (g === undefined || x.g === +g)).map(x => ({ i: x.i, en: x.en })), i => { const x = paint(i); if (!quiet) x?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, err => { paint(); if (err) toast('この端末では英語の音声を使えませんでした'); onDone(err); }, times);
   paint();
 }
 export const canHear = sp.canSpeak;
 export const hush = () => { sp.stop(); paint(); };
 /** リスニングの音声の操作。note には、聞ける回数などを入れる */
-export const audioBar = (u, note = '') => `<div class="aud">${sayBtn(u.id, '音声を流す', 'pri')}${rateSel()}<p>${note || `約${Math.max(1, Math.round(u.words / 150))}分。先に設問へ目を通してから流しましょう。`}</p></div>`;
+export const audioBar = (u, note = '', g) => `<div class="aud">${sayBtn(g === undefined ? u.id : `${u.id}#${g}`, '音声を流す', 'pri')}${rateSel()}<p>${note || `約${Math.max(1, Math.round(u.words / 150))}分。先に設問へ目を通してから流しましょう。`}</p></div>`;
 
 /* ---------- 画面 ---------- */
 let U = null, tm = null, quiet = false, showTxt = false, peek = false, T0 = 0, pos = { t: 0, q: 0 };
@@ -84,8 +94,8 @@ function writeHTML(e, i, d) {
 /** 選ぶ問題・並べかえ1問分 */
 function itemHTML(u, p, i, d) {
   if (p.ess) return writeHTML(p.ess, i, d);
-  const v = d.a[i], done = d.done, m = d.mid?.[i], f = p.fields[0], good = grade(v, f) === 'ok', isQ = p.k.endsWith('.q'), pa = p.ev && p.ev !== '*' ? evPara(u, p) : 0;
-  return `<li class="qi${done ? good ? ' ok' : ' ng' : ''}"><p class="qk">${esc(p.tag)}${done ? `<b>${good ? '○' : v ? '✓' : '空欄'}</b>` : ''}</p><div class="q" ${isQ ? 'lang="en"' : ''}>${rich(p.q)}</div>${f.type === 'order' ? orderHTML(f, v, i, done) : `<div class="choices">${f.choices.map((c, j) => `<button class="choice${done ? String(j) === f.ans ? ' good' : String(j) === v ? ' bad' : '' : ''}" lang="en" data-qc="${i}|${j}" aria-pressed="${v === String(j)}" ${done ? 'disabled' : ''}>${rich(c)}</button>`).join('')}</div>`}${done ? `<div class="exp">${f.type === 'order' ? `<p class="model" lang="en">${ansHTML(f)}</p>` : ''}${(isQ ? p.sol.slice(0, 1) : p.sol).map(x => `<p>${rich(x)}</p>`).join('')}${pa ? `<button class="evb" data-r="ev" data-n="${i + 1}">根拠　第${pa}段落を見る</button>` : ''}${m ? `<div class="why"><p>つまずいたのは?</p><div class="chips">${Object.entries(CAUSE).map(([c, [n]]) => `<button class="chip" data-qw="${i}|${c}" aria-pressed="${m[0] === c}">${n}</button>`).join('')}</div></div>` : ''}</div>` : ''}</li>`;
+  const v = d.a[i], done = d.done, m = d.mid?.[i], f = p.fields[0], good = grade(v, f) === 'ok', isQ = /\.[qt]$/.test(p.k), pa = p.ev && p.ev !== '*' ? evPara(u, p) : 0;
+  return `<li class="qi${done ? good ? ' ok' : ' ng' : ''}"><p class="qk">${esc(p.tag)}${done ? `<b>${good ? '○' : v ? '✓' : '空欄'}</b>` : ''}</p><div class="q" ${isQ ? 'lang="en"' : ''}>${rich(p.q)}</div>${f.type === 'order' ? orderHTML(f, v, i, done) : f.type === 'pick' ? `<div data-pi="${i}">${pickHTML(f, v, j => `data-qp="${j}"`, done)}</div>` : `<div class="${chCls(f.choices)}">${f.choices.map((c, j) => `<button class="choice${done ? String(j) === f.ans ? ' good' : String(j) === v ? ' bad' : '' : ''}" lang="en" data-qc="${i}|${j}" aria-pressed="${v === String(j)}" ${done ? 'disabled' : ''}>${rich(c)}</button>`).join('')}</div>`}${done ? `<div class="exp">${f.type === 'choice' ? '' : `${f.type === 'pick' && !f.any && v && !good ? `<p class="cite">自分の答え</p><p class="model" lang="en">${rich(pickText(v, f))}</p><p class="cite">正しい順</p>` : ''}<p class="model" lang="en">${ansHTML(f)}</p>`}${(isQ ? p.sol.slice(0, 1) : p.sol).map(x => `<p>${rich(x)}</p>`).join('')}${pa ? `<button class="evb" data-r="ev" data-n="${i + 1}">根拠　第${pa}段落を見る</button>` : ''}${m ? `<div class="why"><p>つまずいたのは?</p><div class="chips">${Object.entries(CAUSE).map(([c, [n]]) => `<button class="chip" data-qw="${i}|${c}" aria-pressed="${m[0] === c}">${n}</button>`).join('')}</div></div>` : ''}</div>` : ''}</li>`;
 }
 /** 採点の結果。選ぶ問題は正解数、記述は平均点 */
 function scoreHTML(P, d) {
@@ -95,8 +105,8 @@ function scoreHTML(P, d) {
 function qs(u) {
   const d = D(u), P = probs(u, d), evs = d.done ? P.map((p, i) => [i + 1, plain(p.ev || '*')]).filter(e => e[1] !== '*') : [], hide = u.listen && !d.done && !peek && sp.canSpeak();
   return `<div class="split${showTxt ? ' txt' : ''}${u.listen ? ' lis' : ''}">${hide ? '' : `<div class="sp-t">${title(u)}<article class="passage" id="psg">${bodyHTML(u, { evs })}</article></div>`}<div class="sp-q">
-    ${u.listen ? `${hide ? title(u) : ''}${sp.canSpeak() ? audioBar(u) : '<p class="lead">この端末では音声を使えないので、台本を読んで解いてください。</p>'}` : ''}${d.done ? `<div class="scr" id="scr">${scoreHTML(P, d)}<button class="btn" data-r="again">もう一度解く</button></div>` : ''}
-    <ol class="qlist">${P.map((p, i) => itemHTML(u, p, i, d)).join('')}</ol>
+    ${u.listen ? `${hide ? title(u) : ''}${sp.canSpeak() ? u.groups ? '' : audioBar(u) : '<p class="lead">この端末では音声を使えないので、台本を読んで解いてください。</p>'}` : ''}${d.done ? `<div class="scr" id="scr">${scoreHTML(P, d)}<button class="btn" data-r="again">もう一度解く</button></div>` : ''}
+    <ol class="qlist">${P.map((p, i) => `${p.grp !== undefined && p.grp !== P[i - 1]?.grp ? `<li class="qg"><h3 class="gh">${esc(u.groups[p.grp].name)}</h3>${sp.canSpeak() ? audioBar(u, `本番では${u.groups[p.grp].times}回流れます。`, p.grp) : ''}${boardHTML(u, p.grp)}</li>` : ''}${itemHTML(u, p, i, d)}`).join('')}</ol>
     ${d.done ? '<div class="row"><button class="btn pri" data-tb="r|deep">精読へ</button><button class="btn" data-go="t">ほかの長文</button></div>' : `<div class="row"><button class="btn pri" data-r="mark">答え合わせ</button></div>`}</div></div>
     ${hide ? '' : `<button class="swp" data-r="swap">${showTxt ? '設問を見る' : '本文を見る'}</button>`}`;
 }
@@ -124,6 +134,7 @@ function bind(main, u, hero) {
     const ja = e.target.closest('[data-ja]'); if (ja) { const p = ja.nextElementSibling; p.hidden = !p.hidden; ja.setAttribute('aria-expanded', !p.hidden); return; }
     const c = e.target.closest('[data-qc]'); if (c) { const [i, j] = c.dataset.qc.split('|'), d = D(u); d.a[i] = j; store.draft(u.id, d); $$('.choice', c.parentElement).forEach(b => b.setAttribute('aria-pressed', b === c)); return; }
     const o = e.target.closest('[data-qo]'); if (o) { const F = o.closest('[data-oi]'), i = +F.dataset.oi, d = D(u); if (d.done) return; const L = d.a[i] ? d.a[i].split(',') : [], x = o.dataset.qo; d.a[i] = (L.includes(x) ? L.filter(v => v !== x) : [...L, x]).join(','); store.draft(u.id, d); F.outerHTML = orderHTML(probs(u, d)[i].fields[0], d.a[i], i, 0); return; }
+    const k = e.target.closest('[data-qp]'); if (k) { const F = k.closest('[data-pi]'), i = +F.dataset.pi, d = D(u), f = probs(u, d)[i].fields[0], v = toggle(d.a[i], k.dataset.qp, f.n); if (v === d.a[i]) return toast(`選べるのは${f.n}つです。押すと外せます`); d.a[i] = v; store.draft(u.id, d); F.innerHTML = pickHTML(f, v, j => `data-qp="${j}"`, 0); return; }
     const w = e.target.closest('[data-qw]'); if (w) { const [i, cs] = w.dataset.qw.split('|'), d = D(u); d.mid[i][0] = cs; store.draft(u.id, d); store.miss(probs(u, d)[+i].k, cs, d.mid[i][1]); $$('[data-qw]', w.parentElement).forEach(b => b.setAttribute('aria-pressed', b === w)); return; }
     const b = e.target.closest('button[data-r]'); if (!b) return; const a = b.dataset.r;
     if (a === 'peek') { peek = true; again(); }

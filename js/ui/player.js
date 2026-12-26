@@ -1,9 +1,9 @@
 // 演習画面(練習・復習・模試・60秒ダッシュ・英作文に共通)
 import { $, $$, esc, rich, ansHTML, icon, toast, fmtTime, ask, rubHTML } from './dom.js';
-import { problem, plain, choose, newSeed, LV, ERAS, validItem, GEN, EXNO, wazaOf, grade, essCheck, essScore, essLen, itemOf, orderText, usesWord } from '../core/bank.js';
+import { UNIT, toggle, pickText, problem, plain, choose, newSeed, LV, ERAS, validItem, GEN, EXNO, wazaOf, grade, essCheck, essScore, essLen, itemOf, orderText, usesWord } from '../core/bank.js';
 import { record, regrade, miss, planDone, saveSession, loadSession, toggleFav, isFav, addMock, state, setting } from '../core/store.js';
 import { CAUSE, guess } from '../core/weak.js';
-import { bodyHTML, figHTML, audioBar, canHear, hush } from './read.js';
+import { bodyHTML, boardHTML, pickHTML, chCls, figHTML, audioBar, canHear, hush, toggleSay } from './read.js';
 import { speaking } from './speak.js';
 
 let S = null, P = null, inputs = [], phase = 'answer', tick = 0, root = null, go = null, psg = { id: '', y: 0 };
@@ -18,7 +18,7 @@ export function render(el, nav) {
   root = el; go = nav; if (!S) S = hasSession() || loadSession(); if (!S || !S.items || !S.items.every(validItem)) { S = null; nav('home'); return; }
   if (S.done) return results(); clearInterval(tick); tick = setInterval(onTick, 1000); show();
 }
-export function leave() { clearInterval(tick); hush(); if (S) persist(); root = null; }
+export function leave() { clearInterval(tick); clearInterval(timer); hush(); if (S) persist(); root = null; }
 
 function onTick() {
   if (!S || S.done || document.hidden) return; S.used++; if (phase === 'answer' || isMock()) R().sec++;
@@ -27,23 +27,40 @@ function onTick() {
 }
 
 const HEAR = 2; // 模試で1本を聞ける回数
-const hearNote = id => isMockNow() ? `あと${Math.max(0, HEAR - (S.plays?.[id] || 0))}回聞けます。次の問題に進んでも、音声は続きます。` : '';
+/** 共通テスト型の音声(「単元#番号」)が、本番で流れる回数。模試では、1度押すとこの回数だけ続けて流れる */
+const timesOf = id => { const [u, g] = id.split('#'); return g === undefined ? 0 : UNIT[u].groups[g].times; };
+const hearNote = id => isMockNow() && timesOf(id) ? (S.plays?.[id] ? '再生ずみです。' : `押すと${timesOf(id)}回流れます。聞き直しはできません。`) : isMockNow() ? `あと${Math.max(0, HEAR - (S.plays?.[id] || 0))}回聞けます。次の問題に進んでも、音声は続きます。` : '';
 /** 音声を流してよいか。模試では、聞いた回数を数える */
 export function mayPlay(id) {
-  if (!isMockNow() || speaking() === id) return true; const n = (S.plays ||= {})[id] || 0; if (n >= HEAR) { toast(`模試では、1本につき${HEAR}回まで聞けます`); return false; }
+  if (!isMockNow() || speaking() === id) return true; const n = (S.plays ||= {})[id] || 0, max = timesOf(id) ? 1 : HEAR; if (n >= max) { toast(timesOf(id) ? '本番と同じで、聞き直しはできません' : `模試では、1本につき${HEAR}回まで聞けます`); return false; }
   S.plays[id] = n + 1; persist(); const p = root && $('.aud p', root); if (p) p.textContent = hearNote(id); return true;
+}
+/** 音声を流す。共通テスト型の模試では、本番の回数だけ続けて流し、「続けて流す」なら次の音声へ進む */
+export function play(id) {
+  if (!mayPlay(id)) return; const real = isMockNow() && timesOf(id); if (speaking() === id) wait(0);
+  toggleSay(id, real ? { times: real, onDone: err => { if (err) { S.plays[id] = 0; persist(); return; } if (S?.auto && isMockNow()) auto(id); } } : {});
+}
+let timer = 0;
+/** n秒たったら f を行う。残りの秒数を画面に出す。0なら取り消し */
+function wait(n, f, msg) { clearInterval(timer); const p = () => root && $('#auto', root); if (p()) p().textContent = ''; if (!n) return; const show = () => { if (p()) p().textContent = msg(n); }; show(); timer = setInterval(() => { if (!S || S.done || !root) { clearInterval(timer); return; } if (--n > 0) { show(); return; } clearInterval(timer); f(); }, 1000); }
+const audOf = it => { const p = problem(it); return p.grp === undefined ? '' : `${p.pass.id}#${p.grp}`; };
+/** 音声が終わったあと、答える時間をとってから次の音声に進む。設問の多い音声の前には、先に読む時間もとる */
+function auto(id) {
+  const A = S.items.map(audOf), n = A.filter(a => a === id).length, i = A.findIndex((a, j) => j > A.indexOf(id) && a !== id && !S.plays?.[a]);
+  if (i < 0) { wait(1, () => { const p = $('#auto', root); if (p) p.textContent = '音声はこれで終わりです。残りの時間で見直しましょう。'; }, () => ''); return; }
+  wait(5 + n * 5, () => { const m = A.filter(a => a === A[i]).length, go = () => play(A[i]); S.i = i; persist(); show(); scrollTo(0, 0); if (m > 1) wait(6 * m, go, s => `先に設問を読みましょう。あと${s}秒で音声が流れます。`); else wait(3, go, s => `あと${s}秒で音声が流れます。`); }, s => `答える時間です。あと${s}秒で次に進みます。`);
 }
 /** まだ答えていないリスニングは、台本のかわりに音声の操作を出す */
 const unheard = u => u.listen && canHear() && phase === 'answer' && !!S && !S.done;
 /** 長文の設問につける本文。模試では、同じ文章の続きから読めるように位置を覚えておく */
-export const passHTML = (p, open = true) => p.pass && open && unheard(p.pass) ? `<div class="psgd">${audioBar(p.pass, hearNote(p.pass.id))}${p.pass.set ? `<p class="cite">${esc(p.pass.set)}</p>` : ''}</div>` : p.pass ? `<details class="psgd" ${open ? 'open' : ''} data-pid="${p.pass.id}"><summary><span lang="en">${esc(p.pass.title)}</span></summary><div class="psgs">${p.pass.set ? `<p class="cite">${esc(p.pass.set)}</p>` : ''}<div class="passage">${bodyHTML(p.pass, { gloss: false, evs: phase === 'done' && !isMockNow() && p.ev ? [[1, plain(p.ev)]] : [] })}</div></div></details>` : '';
+export const passHTML = (p, open = true) => p.pass && open && unheard(p.pass) ? `<div class="psgd">${p.grp === undefined ? audioBar(p.pass, hearNote(p.pass.id)) : `<h3 class="gh">${esc(p.pass.groups[p.grp].name)}</h3>${audioBar(p.pass, hearNote(`${p.pass.id}#${p.grp}`) || `本番では${p.pass.groups[p.grp].times}回流れます。`, p.grp)}${isMockNow() ? `<label class="auto"><input type="checkbox" data-auto ${S.auto ? 'checked' : ''}>次の音声も、本番のように続けて流す</label><p id="auto" class="autom" role="status"></p>` : ''}${boardHTML(p.pass, p.grp)}`}${p.pass.set && p.grp === undefined ? `<p class="cite">${esc(p.pass.set)}</p>` : ''}</div>` : p.pass ? `<details class="psgd" ${open ? 'open' : ''} data-pid="${p.pass.id}"><summary><span lang="en">${esc(p.pass.title)}</span></summary><div class="psgs">${p.pass.set ? `<p class="cite">${esc(p.pass.set)}</p>` : ''}<div class="passage">${bodyHTML(p.pass, { gloss: false, only: p.grp, evs: phase === 'done' && !isMockNow() && p.ev ? [[1, plain(p.ev)]] : [] })}</div></div></details>` : '';
 const isMockNow = () => !!S && S.mode === 'mock' && !S.done;
-const typed = (v, f) => f.type === 'choice' ? f.choices[+v] : orderText(v, f);
+const typed = (v, f) => f.type === 'pick' ? pickText(v, f) : f.type === 'choice' ? f.choices[+v] : orderText(v, f);
 const filled = r => (r?.inputs || []).some(v => v !== '' && v != null);
 function show() {
   P = problem(cur()); const r = R(); phase = r.score !== null && !isMock() ? 'done' : 'answer'; inputs = P.ess ? [r.inputs[0] ?? ''] : P.fields.map((_, i) => r.inputs[i] ?? '');
   const n = S.items.length, fk = cur().k + '#' + cur().seed;
-  root.innerHTML = `<div class="play l-${P.u.line}${isMock() ? ' mock' : ''}">
+  root.innerHTML = `<div class="play l-${P.u.line}${isMock() ? ' mock' : ''}${P.pass && !P.ess ? ' haspass' : ''}">
     <header class="ptop"><button class="ib" data-a="quit" aria-label="演習をやめる">${icon('close')}</button>
       <div class="ptitle"><b>${esc(S.title)}</b><span>${S.more ? `${S.i + 1}問目` : `${S.i + 1} / ${n}`}</span></div>
       <span id="clock" class="clock" aria-label="${S.limit ? '残り時間' : '経過時間'}">${fmtTime(S.limit ? Math.max(0, S.limit - S.used) : r.sec)}</span>
@@ -53,7 +70,7 @@ function show() {
     <div class="pmain"><section class="qa" id="qa"><p class="qmeta"><span class="dot"></span>${esc(P.u.name)}${isMock() ? '' : '　' + esc(P.name)}<span class="lv">${LV[P.lv]}</span></p>
       ${passHTML(P)}<div class="q">${rich(P.q)}</div>${P.ess ? `${figHTML(P.ess)}<p class="cite">${lenNote(P.ess)}</p>${P.ess.jp || isMock() ? '' : `<div class="wds">${P.ess.words.map(w => `<span data-wd="${esc(w)}">${esc(w)}</span>`).join('')}</div>`}` : ''}
       <div id="hints"></div><div id="after"></div></section>
-      <section class="dock" id="dock">${P.ess ? essBox() : `<div class="fields n1">${P.fields.map(fieldHTML).join('')}</div>`}<p class="msg" id="msg" role="status"></p><div class="acts" id="acts"></div></section></div></div>`;
+      <section class="dock" id="dock">${P.pass && !P.ess ? `<div class="q dq">${rich(P.q)}</div>` : ''}${P.ess ? essBox() : `<div class="fields n1">${P.fields.map(fieldHTML).join('')}</div>`}<p class="msg" id="msg" role="status"></p><div class="acts" id="acts"></div></section></div></div>`;
   const ps = $('.psgs', root); if (ps) { if (psg.id === P.pass.id) ps.scrollTop = psg.y; else psg = { id: P.pass.id, y: 0 }; ps.onscroll = () => { psg.y = ps.scrollTop; }; }
   bind(); acts(); hintsUI(); if (P.ess) count(); if (phase === 'done') after(true);
   $('.pal [aria-current=true]', root)?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -63,7 +80,8 @@ const lenNote = e => e.jp ? e.lim ? `${e.lim}字以内。` : '日本語で書き
 const essBox = () => `<textarea class="esa${P.ess.jp ? ' ja' : ''}" id="esa" aria-label="答案"${P.ess.jp ? '' : ' lang="en" spellcheck="false"'} placeholder="ここに${P.ess.jp ? '日本語' : '英語'}で書きます。紙に書いて、下のボタンから採点することもできます。">${esc(inputs[0])}</textarea><p class="cnt" id="cnt"></p>`;
 function count() { const e = P.ess, n = essLen(e, inputs[0]), c = $('#cnt', root); if (c) { c.textContent = `${n}${e.lim ? ` / ${e.lim}` : ''}${unitOf(e)}`; c.classList.toggle('ov', !!e.lim && n > e.lim); } $$('[data-wd]', root).forEach(e => e.classList.toggle('on', usesWord(inputs[0], e.dataset.wd))); }
 function fieldHTML(f, i) {
-  if (f.type === 'choice') return `<div class="field ch" data-f="${i}"><div class="choices">${f.choices.map((c, j) => `<button type="button" class="choice" data-c="${j}" aria-pressed="${inputs[i] === String(j)}">${rich(c)}</button>`).join('')}</div></div>`;
+  if (f.type === 'choice') return `<div class="field ch" data-f="${i}"><div class="${chCls(f.choices)}">${f.choices.map((c, j) => `<button type="button" class="choice" data-c="${j}" aria-pressed="${inputs[i] === String(j)}">${rich(c)}</button>`).join('')}</div></div>`;
+  if (f.type === 'pick') return `<div class="field ch" data-f="${i}">${pickHTML(f, inputs[i], j => `data-p="${j}"`, phase === 'done')}</div>`;
   const on = inputs[i] ? inputs[i].split(',') : [];
   return `<div class="field od" data-f="${i}"><div class="odl" aria-label="並べた語句" lang="en">${on.map(x => `<button type="button" class="wd" data-o="${x}">${esc(f.parts[+x])}</button>`).join('') || '<span>下の語句を、順番に押します</span>'}</div><div class="odb" lang="en">${f.parts.map((p, j) => `<button type="button" class="wd" data-o="${j}" ${on.includes(String(j)) ? 'disabled' : ''}>${esc(p)}</button>`).join('')}</div></div>`;
 }
@@ -79,7 +97,7 @@ function acts() {
 function hintsUI() { $('#hints', root).innerHTML = R().hints ? `<div class="hint"><b>ヒント</b><div>${rich(P.hint)}</div></div>` : ''; }
 
 function check() {
-  const r = R(), f = P.fields[0], g = grade(inputs[0], f), msg = $('#msg', root); if (g === 'err') { msg.textContent = f.type === 'order' ? '語句を全部並べてください。' : '答えを入れてください。'; return; }
+  const r = R(), f = P.fields[0], g = grade(inputs[0], f), msg = $('#msg', root); if (g === 'err') { msg.textContent = f.type === 'pick' ? `${f.n}つ選んでください。` : f.type === 'order' ? '語句を全部並べてください。' : '答えを入れてください。'; return; }
   r.inputs = [...inputs]; if (g === 'ok') return end(r.hints || r.tries ? .7 : 1, true);
   if (f.type === 'order' && !r.tries) { r.tries++; msg.innerHTML = '<b>ちがいます。</b> もう一度だけ考えてみましょう。動詞の位置を確かめてください。'; $('.field', root).classList.add('ng'); stamp(false); persist(); return; }
   stamp(false); end(0, false);
@@ -92,7 +110,7 @@ function end(score, right) {
   if (right) stamp(true); after(false); acts();
 }
 /** 選択肢に正誤の色をつける */
-function marks() { const f = P.fields[0]; if (f?.type !== 'choice') return; $$('.choice', root).forEach(b => { b.disabled = true; if (b.dataset.c === f.ans) b.classList.add('good'); else if (b.dataset.c === inputs[0]) b.classList.add('bad'); }); }
+function marks() { const f = P.fields[0]; if (f?.type === 'pick') $('.field', root).outerHTML = fieldHTML(f, 0); if (f?.type !== 'choice') return; $$('.choice', root).forEach(b => { b.disabled = true; if (b.dataset.c === f.ans) b.classList.add('good'); else if (b.dataset.c === inputs[0]) b.classList.add('bad'); }); }
 /** 赤ペンの○ / ✓ */
 function stamp(ok) { const q = $('#qa', root); $('.stamp', q)?.remove(); const d = document.createElement('div'); d.className = 'stamp ' + (ok ? 'o' : 'x'); d.setAttribute('aria-hidden', 'true'); d.innerHTML = ok ? '<svg viewBox="0 0 100 100"><path d="M55 9C25 7 8 28 9 53s20 40 45 38 39-22 37-45S70 11 42 12"/></svg>' : '<svg viewBox="0 0 100 100"><path d="M20 52l22 28L84 16"/></svg>'; q.append(d); if (!ok) setTimeout(() => d.remove(), 1100); }
 const solHTML = p => `<ol class="steps">${p.sol.map(s => `<li>${rich(s)}</li>`).join('')}</ol>`;
@@ -115,10 +133,12 @@ function model() {
   $('#after', root).innerHTML = `<div class="sol"><p class="verdict">模範解答</p><p class="model"${langOf(P.ess)}>${esc(P.ess.model).replace(/\n/g, '<br>')}</p><p class="cite">${essLen(P.ess, P.ess.model)}${unitOf(P.ess)}。${rich(P.ess.ja)}</p><p class="cite">${inputs[0].trim() ? `答案に入っていた言葉から、先にチェックをつけました。${P.ess.jp ? '意味が合っているか' : '文法やつづりが正しいか'}までは判定できないので、自分で確かめて直してください。` : '紙に書いた答案と見比べて、書けていたものにチェックしてください。'}</p>${rubHTML(P.ess, on)}</div>`;
   $('#acts', root).innerHTML = '<button class="btn pri" data-a="self">この採点で記録する</button>'; $('#after', root).scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
+/** 次の画面を出す。スマホで同じ長文が続くときは、読んでいた位置を保つ */
+function move() { const id = P?.pass?.id, y = scrollY; show(); scrollTo(0, P.pass && P.pass.id === id && !P.pass.listen && $('.psgs', root) && getComputedStyle($('.psgs', root)).maxHeight === 'none' ? y : 0); }
 function next() {
-  if (isMock()) { S.i = S.i === S.items.length - 1 ? 0 : S.i + 1; persist(); show(); scrollTo(0, 0); return; }
+  if (isMock()) { S.i = S.i === S.items.length - 1 ? 0 : S.i + 1; persist(); move(); return; }
   if (S.more && S.i === S.items.length - 1) { const k = choose(S.more.keys, S.more.lvs, cur().k); S.items.push({ k, seed: newSeed(k, S.items.filter(x => x.k === k).slice(-8).map(x => itemOf(x.seed))) }); }
-  if (S.i === S.items.length - 1) { finish(); return; } S.i++; persist(); show(); scrollTo(0, 0);
+  if (S.i === S.items.length - 1) { finish(); return; } S.i++; persist(); move();
 }
 async function quit() {
   if (isMock() && !await ask('模試を中断しますか? 続きはホームから再開できます。', '中断する', '続ける')) return;
@@ -133,10 +153,11 @@ function bind() {
   root.onclick = async e => {
     const c = e.target.closest('[data-c]'); if (c) { if (phase !== 'answer') return; inputs[0] = c.dataset.c; $$('.choice', c.parentElement).forEach(b => b.setAttribute('aria-pressed', b === c)); keep(); if (isMock()) $(`[data-jump="${S.i}"]`, root)?.classList.add('on'); else check(); return; }
     const o = e.target.closest('[data-o]'); if (o) { if (phase !== 'answer') return; const L = inputs[0] ? inputs[0].split(',') : [], x = o.dataset.o; inputs[0] = (L.includes(x) ? L.filter(v => v !== x) : [...L, x]).join(','); $('.field.od', root).outerHTML = fieldHTML(P.fields[0], 0); $('#msg', root).textContent = ''; keep(); if (isMock()) $(`[data-jump="${S.i}"]`, root)?.classList.toggle('on', !!inputs[0]); return; }
+    const g = e.target.closest('[data-p]'); if (g) { if (phase !== 'answer') return; const f = P.fields[0], v = toggle(inputs[0], g.dataset.p, f.n); if (v === inputs[0]) return toast(`選べるのは${f.n}つです。押すと外せます`); inputs[0] = v; $('.field', root).outerHTML = fieldHTML(f, 0); $('#msg', root).textContent = ''; keep(); if (isMock()) $(`[data-jump="${S.i}"]`, root)?.classList.toggle('on', !!v); return; }
     const y = e.target.closest('[data-why]'); if (y) { const r = R(); r.c = y.dataset.why; miss(cur().k, r.c, r.mid); $$('[data-why]', root).forEach(b => b.setAttribute('aria-pressed', b === y)); persist(); return; }
-    const j = e.target.closest('[data-jump]'); if (j) { keep(); S.i = +j.dataset.jump; show(); return; }
+    const j = e.target.closest('[data-jump]'); if (j) { keep(); S.i = +j.dataset.jump; move(); return; }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
-    if (a === 'check') check(); else if (a === 'next') { if (isMock()) keep(); next(); } else if (a === 'prev') { keep(); S.i--; show(); }
+    if (a === 'check') check(); else if (a === 'next') { if (isMock()) keep(); next(); } else if (a === 'prev') { keep(); S.i--; move(); }
     else if (a === 'hint') { R().hints = 1; hintsUI(); acts(); persist(); $('#hints', root).lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     else if (a === 'reveal') { inputs = ['']; R().inputs = []; end(0, false); } else if (a === 'model') model();
     else if (a === 'self') { const on = $$('[data-r]', root).map(x => x.checked), s = essScore(P.ess, on); R().rub = on; end(+s.toFixed(3), s >= 1); scrollTo(0, 0); }
@@ -145,18 +166,18 @@ function bind() {
     else if (a === 'quit') quit();
   };
   root.oninput = e => { if (e.target.id === 'esa') { inputs[0] = e.target.value; count(); R().inputs = [...inputs]; if (isMock()) persist(); return; } };
-  root.onchange = e => { if (e.target.dataset.r !== undefined) { R().rub = $$('[data-r]', root).map(x => x.checked); persist(); } };
+  root.onchange = e => { if (e.target.dataset.auto !== undefined) { S.auto = e.target.checked; if (!S.auto) wait(0); persist(); return; } if (e.target.dataset.r !== undefined) { R().rub = $$('[data-r]', root).map(x => x.checked); persist(); } };
   // 日本語の変換を確定するEnterでは採点しない
   root.onkeydown = e => {
     if (e.isComposing || e.keyCode === 229 || e.target.tagName === 'TEXTAREA') return;
-    if (e.key === 'Enter' && !['BUTTON', 'A'].includes(e.target.tagName)) { e.preventDefault(); if (phase === 'done' && !isSprint()) next(); else if (isMock()) { keep(); next(); } else if (P.fields[0]?.type === 'order') check(); return; }
-    if (/^[1-9]$/.test(e.key) && e.target.tagName !== 'INPUT' && phase === 'answer') $(`[data-c="${+e.key - 1}"]`, root)?.click();
+    if (e.key === 'Enter' && !['BUTTON', 'A'].includes(e.target.tagName)) { e.preventDefault(); if (phase === 'done' && !isSprint()) next(); else if (isMock()) { keep(); next(); } else if (['order', 'pick'].includes(P.fields[0]?.type)) check(); return; }
+    if (/^[1-9]$/.test(e.key) && e.target.tagName !== 'INPUT' && phase === 'answer') $(`[data-c="${+e.key - 1}"],[data-p="${+e.key - 1}"]`, root)?.click();
   };
 }
 
 /* ---------- 結果 ---------- */
 function finish() {
-  clearInterval(tick); hush();
+  clearInterval(tick); clearInterval(timer); hush();
   if (isMock()) S.items.forEach((it, i) => { const p = problem(it), r = S.res[i] ||= { inputs: [], tries: 0, hints: 0, sec: 0, score: null }; if (p.ess) { r.rub = essCheck(p.ess, r.inputs[0] || ''); r.score = +essScore(p.ess, r.rub).toFixed(3); r.right = r.score === 1; record(it.k.slice(2), r.score, { sec: r.sec, kind: 'ess' }); return; } r.right = grade(r.inputs[0], p.fields[0]) === 'ok'; r.score = r.right ? 1 : 0; if (!r.right) miss(it.k, guess(it.k, r), S.t0 + '-' + i); record(it.k, r.score, { seed: it.seed, sec: r.sec }); });
   else if (R().score === null) { S.items.pop(); S.res.length = S.items.length; S.i = Math.max(0, S.items.length - 1); }
   if (S.plan && S.res.length === S.items.length && S.res.every(r => r && r.score !== null)) planDone(S.plan);
@@ -169,12 +190,12 @@ function logMock() { addMock({ name: S.title, score: score100(), max: 100, sec: 
 function levelHTML(ps) { const by = {}; ps.forEach((p, i) => { if (p.pass) (by[p.u.era] ||= []).push(S.res[i]?.right ? 1 : 0); }); const L = ERAS.filter(e => by[e]), lv = L.find(e => by[e].filter(Boolean).length / by[e].length < .6) || '標準'; return `<div class="lvb"><p>始めるなら <b>${lv}</b> がよさそうです。3問ずつの目安なので、読んでみて合わなければ変えてください。</p><button class="btn pri" data-lvset="${lv}">${lv}から始める</button></div>`; }
 function results() {
   clearInterval(tick); phase = 'done'; const n = S.items.length; if (!n) { const b = S.back; S = null; saveSession(null); go(b); return; } const full = S.res.filter(r => r && r.right).length, ps = S.items.map(problem), sc = score100();
-  const wrong = S.items.filter((it, i) => !it.k.startsWith('e.') && !S.res[i]?.right), by = {}; ps.forEach((p, i) => { const b = by[p.u.id] ||= { u: p.u, s: 0, n: 0 }; b.s += S.res[i]?.score || 0; b.n++; });
+  const wrong = S.items.filter((it, i) => !it.k.startsWith('e.') && !S.res[i]?.right), by = {}; ps.forEach((p, i) => { const b = by[p.u.id] ||= { u: p.u, s: 0, n: 0 }; const w = S.kyo ? wt(i) : 1; b.s += (S.res[i]?.score || 0) * w; b.n += w; });
   const weak = Object.values(by).sort((a, b) => a.s / a.n - b.s / b.n)[0], ess = ps.some(p => p.ess), pts = isMock() || (ess && n === 1);
   root.innerHTML = `<div class="res"><header class="ptop"><button class="ib" data-a="home" aria-label="閉じる">${icon('close')}</button><div class="ptitle"><b>${esc(S.title)}</b><span>結果</span></div></header>
     <div class="rhead"><p class="big">${pts ? `${sc}<small>/ 100点</small>` : `${full}<small>${isSprint() ? '問正解' : `/ ${n}問`}</small>`}</p><p>${isSprint() ? (full > S.best ? `自己ベスト更新(前回 ${S.best}問)` : `自己ベストは ${S.best}問`) : `かかった時間 ${fmtTime(S.used)}　${weak && weak.s < weak.n ? `次に伸ばすなら <a href="#u-${weak.u.id}">${esc(weak.u.name)}</a>` : '全問正解です。'}`}</p>
       <div class="row">${wrong.length ? `<button class="btn pri" data-a="retry">まちがえた${wrong.length}問を解き直す</button>` : ''}${isSprint() ? '<button class="btn" data-a="re">もう一度</button>' : isMock() || ess ? '' : '<button class="btn" data-a="cont">もっと解く</button>'}<button class="btn" data-a="home">終わる</button></div></div>
-    ${S.sid === 'dx' ? levelHTML(ps) : ''}${Object.keys(by).length > 1 ? `<div class="bars">${Object.values(by).map(b => `<div class="bar l-${b.u.line}"><span>${esc(b.u.name)}</span><i><b style="width:${b.s / b.n * 100}%"></b></i><em>${+(b.s).toFixed(1)}/${b.n}</em></div>`).join('')}</div>` : ''}
+    ${S.sid === 'dx' ? levelHTML(ps) : ''}${S.kyo ? '<p class="lead klead">大問ごとの得点です。配点は大問の合計が2026年度の本試験と同じで、1問ごとの配点は目安です。</p>' : ''}${Object.keys(by).length > 1 ? `<div class="bars">${Object.values(by).map(b => `<div class="bar l-${b.u.line}"><span>${S.kyo && !b.u.listen ? `第${b.u.dai}問 ` : ''}${esc(b.u.name)}</span><i><b style="width:${b.s / b.n * 100}%"></b></i><em>${+(b.s).toFixed(1)}/${b.n}</em></div>`).join('')}</div>` : ''}
     <ol class="rlist">${ps.map((p, i) => { const r = S.res[i] || {}, v = r.inputs?.[0]; return `<li class="${r.right ? 'ok' : 'ng'}"><details ${p.ess ? 'open' : ''}><summary><span class="mk">${r.right ? '○' : r.score > 0 ? '△' : '✓'}</span><span class="rt">${esc(p.u.name)}　${esc(p.name)}</span><time>${fmtTime(r.sec || 0)}</time></summary><div class="rb">${passHTML(p, false)}<div class="q">${rich(p.q)}</div>${p.ess ? `${figHTML(p.ess)}${v ? `<h3>自分の答案</h3><p class="model">${esc(v)}</p>` : ''}<h3>模範解答</h3><p class="model"${langOf(p.ess)}>${esc(p.ess.model)}</p><p class="cite">${rich(p.ess.ja)}</p>${isMock() ? rubHTML(p.ess, r.rub || [], i) : ''}` : `<div class="ans"><b>あなたの答え</b><span>${v ? rich(typed(v, p.fields[0])) : '空欄'}</span></div><div class="ans"><b>答え</b><span>${ansHTML(p.fields[0])}</span></div>${solHTML(p)}`}</div></details></li>`; }).join('')}</ol></div>`;
   root.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, o = S; if (a === 'home') { S = null; saveSession(null); go(o.back); } else if (a === 'retry') start({ title: '解き直し', items: wrong, back: o.back }); else if (a === 're') { S = null; go('sprint-' + o.sid); } else if (a === 'cont') { const keys = o.more ? o.more.keys : [...new Set(o.items.map(x => x.k))].filter(k => GEN[k]), k = choose(keys, o.more?.lvs); start({ title: o.title.replace(/ 続き$/, '') + ' 続き', back: o.back, more: { keys, lvs: o.more?.lvs }, items: [{ k, seed: newSeed(k) }] }); } };
   root.onchange = e => { const f = e.target.closest('.rub'); if (!f) return; const i = +f.dataset.i, on = $$('[data-r]', f).map(x => x.checked), r = S.res[i], p = problem(S.items[i]); r.rub = on; r.score = +essScore(p.ess, on).toFixed(3); r.right = r.score >= 1; regrade(S.items[i].k.slice(2), r.score); const m = state().mocks.find(x => x.t === S.mid); if (m) m.score = score100(); persist(); $('.rhead .big', root).innerHTML = `${score100()}<small>/ 100点</small>`; };
