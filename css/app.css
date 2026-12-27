@@ -330,3 +330,5 @@ section{margin:24px 0}
 .psgd>.gh{margin:10px 14px 0}.psgd>.para,.psgd>.auto,.psgd>.autom{margin-inline:14px}.psgd>.para{margin-bottom:12px}.klead{max-width:900px;margin-inline:auto;padding:0 16px}
 /* スマホでは、本文を読みながら答えられるように、問いを選択肢のすぐ上に出す */
 .dq{display:none}@media(max-width:959px) and (orientation:portrait){.haspass .qa>.q{display:none}.dq{display:block;font-size:17px;line-height:1.5;margin:0 auto 8px;max-height:20vh;overflow-y:auto}.haspass .dock .choices{max-height:34vh;overflow-y:auto;overscroll-behavior:contain}.haspass .dock .choice{padding-block:7px;min-height:44px}.haspass .dock .dr{max-width:112px}.haspass .psgs{max-height:none}}
+/* Astrolabe の一括設定の知らせ */
+.shn{border-left:3px solid var(--good);background:var(--wash);padding:12px 14px;margin:0 0 16px;border-radius:0 3px 3px 0}.shn p{margin:0}.shn .row{margin:10px 0 0}

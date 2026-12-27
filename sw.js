@@ -1,9 +1,9 @@
 /* オフライン対応：教材のファイルを最初にまとめて保存する。古い版は、新しい版を保存したときに消す */
-const CACHE="folio-v5";
+const CACHE="folio-v6";
 /* 音声は大きいので、聞いたものだけを保存する。住所に英文の版がつくので、アプリの版が変わっても使い続ける */
 const AUDIO="folio-audio";
 /* 動くのに必要なファイル。js/ を増やしたら足す(tests/content.test.mjs が抜けを調べる) */
-const APP=["./","css/app.css","js/app.js","js/core/bank.js","js/core/plan.js","js/core/store.js","js/core/weak.js","js/data/audio.js","js/data/draw.js","js/data/gram.js","js/data/index.js","js/data/junior.js","js/data/kyol.js","js/data/kyote1.js","js/data/kyote2.js","js/data/listen.js","js/data/niji1.js","js/data/niji2.js","js/data/niji3.js","js/data/parse.js","js/data/pics.js","js/data/read1.js","js/data/read2.js","js/data/read3.js","js/data/read4.js","js/data/read5.js","js/data/waza.js","js/data/write.js","js/data/write2.js","js/ui/dom.js","js/ui/install.js","js/ui/paths.js","js/ui/plan.js","js/ui/player.js","js/ui/read.js","js/ui/speak.js","icons/folio-192.png","icons/folio.svg","manifest.webmanifest"];
+const APP=["./","css/app.css","js/app.js","js/core/bank.js","js/core/plan.js","js/core/share.js","js/core/store.js","js/core/weak.js","js/data/audio.js","js/data/draw.js","js/data/gram.js","js/data/index.js","js/data/junior.js","js/data/kyol.js","js/data/kyote1.js","js/data/kyote2.js","js/data/listen.js","js/data/niji1.js","js/data/niji2.js","js/data/niji3.js","js/data/parse.js","js/data/pics.js","js/data/read1.js","js/data/read2.js","js/data/read3.js","js/data/read4.js","js/data/read5.js","js/data/waza.js","js/data/write.js","js/data/write2.js","js/ui/dom.js","js/ui/install.js","js/ui/paths.js","js/ui/plan.js","js/ui/player.js","js/ui/read.js","js/ui/speak.js","icons/folio-192.png","icons/folio.svg","manifest.webmanifest"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(APP.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("folio-")&&k!==CACHE&&k!==AUDIO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 async function save(c,req,res){
