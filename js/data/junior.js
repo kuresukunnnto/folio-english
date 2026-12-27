@@ -116,7 +116,7 @@ O これは3つの中で一番安いかばんです。 | This is / the cheapest 
 P 対等につなぐ | and(そして)、but(しかし)、or(または)、**so(だから)**。命令文の後ろの**and は「そうすれば」、or は「さもないと」**。
 P 後ろに文をしたがえる | when(〜とき)、if(もし)、because(なぜなら)、before / after、though(〜だけれども)。**どちらの文を先に書いてもよく、前に置くときはコンマで区切る**。
 P that | think, know, say, hope の後ろの**that + 文**は「〜ということ」。**省略されることが多い**。sorry, glad, sure の後ろにも置ける。
-N because と so をいっしょに使わない。Though 〜, but … も誤り。1つの文に接続詞は1つ。
+N because と so をいっしょに使わない。Though 〜, but … も誤り。2つの文をつなぐ接続詞は、1つで足りる。
 N 未来のことでも、時や条件の when / if の中は現在形。If it rains tomorrow, 〜。
 X 1 | I was very tired, ( ) I went to bed early. | so | because // but // or | 疲れていた → 早く寝た。 | 結果をつなぐのは **so**。 | because なら後ろに理由が来て、文の順が逆になる。
 X 1 | ( ) I was a child, I lived in Sapporo. | When | If // Because // But | 「子どものとき」。 | 時を表す **When**。 | if は「もし〜なら」。
@@ -136,7 +136,7 @@ N 助動詞がつくと「助動詞 + be + 過去分詞」。can be seen の be 
 N 日本語に「れる・られる」がなくても受け身のことがある。「生まれた」= was born、「けがをした」= was injured。
 X 1 | This temple ( ) about 500 years ago. | was built | built // is built // was building | 寺は「建てられる」側、500年前。 | 過去の受け身なので **was + 過去分詞**。 | built だけだと「寺が建てた」になる。
 X 1 | English is ( ) in many countries. | spoken | speak // spoke // speaking | is の後ろ、「話されている」。 | speak – spoke – **spoken**。 | by people は、言わなくてもわかるので省かれている。
-X 1 | The mountain is covered ( ) snow. | with | by // of // from | 雪で「おおわれている」。 | **be covered with 〜**。 | by ではない組み合わせは、まとめて覚える。
+X 1 | The mountain is covered ( ) snow. | with | to // of // from | 雪で「おおわれている」。 | **be covered with 〜**。 | by ではない組み合わせは、まとめて覚える。
 X 2 | Stars can ( ) from here on a clear night. | be seen | see // seen // be seeing | can の後ろは元の形。 | **助動詞 + be + 過去分詞**。 | 主語の stars は「見られる」側。
 X 1 | ( ) this letter written by Emi? | Was | Did // Does // Has been | written は過去分詞。 | 受け身の疑問文は **be動詞を前に出す**。 | Did を使うなら Did Emi write this letter?
 X 2 | Paper is made ( ) wood. | from | of // by // in | 紙を見ても、木とはわからない。 | 性質が変わる材料は **from**。 | This desk is made of wood. は、見て木とわかるので of。
