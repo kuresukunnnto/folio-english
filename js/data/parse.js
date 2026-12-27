@@ -66,4 +66,6 @@ export function parse(...texts) {
   return out;
 }
 /** 空所の番号や下線の印を外した、読むための英文 */
+/** 会話文の段落を [話す人, 言葉] に分ける。「From:」のような見出しは、話す人ではない */
+export const speaker = en => { const m = en.match(/^(?!(?:Food|From|Message|Lighthouse):)([A-Z][a-z]+): (.+)/); return m ? [m[1], m[2]] : ['', en]; };
 export const plain = s => s.replace(/_(?:\([\da-e]\) )?(.+?)_/g, '$1');
