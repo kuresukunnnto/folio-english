@@ -28,3 +28,5 @@
 英文を直したら、`tools/audio.py` の先頭の説明のとおりに音声を作り直します(直した所だけが作られます)。年号や、過去形の read のように読みちがえる語は、`tools/say.mjs` に読み方を足します。声は [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)(Apache License 2.0)で作っています。
 
 直したら `node tests/content.test.mjs` と `node tests/study.test.mjs` で確かめます。`js/` にファイルを足したときは `sw.js` の一覧にも足してください。
+
+[Astrolabe](https://github.com/kuresukunnnto/astrolabe) の一括設定(志望校・試験日・共通テストの日・科目)は、共通のキー `astrolabe-share-v1` を `js/core/share.js` が読んで、計画に写します。このアプリからそのキーには書きません。形は Astrolabe の README にあります。
