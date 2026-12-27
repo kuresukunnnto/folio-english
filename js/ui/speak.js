@@ -1,7 +1,8 @@
-// 英文の音声を流す。リスニング教材は audio/ の音声ファイル、ほかの文章や、ファイルを使えないときは端末の読み上げを使う
+// 英文の音声を流す。audio/ の音声ファイルを使い、ファイルを使えないときだけ端末の読み上げにする
 import { sentences } from '../core/bank.js';
 import { state } from '../core/store.js';
 import { AUDIO } from '../data/audio.js';
+import { speaker } from '../data/parse.js';
 const canTalk = () => 'speechSynthesis' in globalThis && 'SpeechSynthesisUtterance' in globalThis;
 export const canSpeak = () => canTalk() || 'Audio' in globalThis;
 let run = 0, on = '', player = null;
@@ -41,7 +42,7 @@ const voice = () => { const V = speechSynthesis.getVoices().filter(v => /^en[-_]
 /** 端末の読み上げ。1文ごとに読み、会話文は話す人ごとに声の高さを変える */
 function talk(paras, live, onPara, end, times) {
   if (!canTalk()) { end('none'); return; } const who = [];
-  const q = paras.flatMap(p => { const m = p.en.match(/^([A-Z][a-z]+): (.+)/), n = m && m[1] !== 'Question' ? (who.includes(m[1]) ? who.indexOf(m[1]) : who.push(m[1]) - 1) : 0; return sentences(m ? m[2] : p.en).map(s => ({ i: p.i, s, pitch: m && m[1] !== 'Question' ? [1.1, .75, 1.4, .95][n % 4] : 1 })); });
+  const q = paras.flatMap(p => { const [w, en] = speaker(p.en), one = w && w !== 'Question', n = one ? (who.includes(w) ? who.indexOf(w) : who.push(w) - 1) : 0; return sentences(en).map(s => ({ i: p.i, s, pitch: one ? [1.1, .75, 1.4, .95][n % 4] : 1 })); });
   let k = 0, last = -1, left = times; const v = voice();
   const next = () => { if (!live()) return; if (k === q.length && --left > 0) { k = 0; last = -1; setTimeout(next, 2500); return; } const x = q[k++]; if (!x) { end(); return; } if (x.i !== last) { last = x.i; onPara(x.i); } const u = new SpeechSynthesisUtterance(x.s.replace(/\[\d\]/g, '…')); u.lang = v?.lang || 'en-US'; if (v) u.voice = v; u.rate = rate(); u.pitch = x.pitch; u.onend = next; u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') end(e.error); }; speechSynthesis.speak(u); };
   next();
