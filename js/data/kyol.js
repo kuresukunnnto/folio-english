@@ -153,8 +153,8 @@ Z 3,3,3,3,3,3
 # k-l1-4 | 共通テスト | 第4問 並べかえ・表・条件(1) | リスニング | 学校・留学 | Order, Table and Conditions: Set 1
 S 第4問(12点)。A は、話に出てくる順に絵を並べる問題と、表の空所をうめる問題。B は、4人の話を聞いて、条件に合う人を選ぶ問題です。音声は1回だけ流れます。
 A A 問18〜21　留学生が、毎朝の散歩について話しています。 | 1
-B Every morning before school, I take a walk around my host family's town. I leave the house at six and go straight to the bakery, because the smell of bread wakes me up.
-J 毎朝、学校の前に、ホストファミリーの町を散歩します。6時に家を出て、まっすぐパン屋へ行きます。パンのにおいで目が覚めるからです。
+B Every morning before school, I take a walk around my host family's town. I leave the house at half past five and go straight to the bakery, because the smell of bread wakes me up.
+J 毎朝、学校の前に、ホストファミリーの町を散歩します。5時半に家を出て、まっすぐパン屋へ行きます。パンのにおいで目が覚めるからです。
 B From there I used to cross the bridge, but it's closed this month, so I walk through the park instead. When I come out of the park, I can hear the bell of the old church, and I stop in front of it until it rings six times.
 J そこからは、以前は橋を渡っていましたが、今月は通行止めなので、代わりに公園を通りぬけます。公園を出ると、古い教会の鐘が聞こえます。私はその前に立ち止まり、鐘が6回鳴るまで待ちます。
 B My last stop is the station. I don't take a train. I just like to watch people running for one. Before the church, by the way, I always say good morning to a man who feeds the ducks at the pond.
@@ -486,16 +486,16 @@ Z 4,1,1,1,1,4
 # k-l2-5 | 共通テスト | 第5問 講義 種の倉庫(2) | リスニング | 科学・環境 | Lecture: A Bank for Seeds
 S 第5問(16点)。環境学の講義を聞いて、ワークシートをうめ、内容についての問いに答えます。続けて、講義のあとの話し合いを聞き、図と合わせて答えます。音声は1回だけ流れます。
 A 問27〜32　講義 | 1
-B What would you put in a bank if you wanted to protect the future of the world? Money? Gold? On an island in the far north of Norway, there is a bank that keeps something quite different: seeds. It was opened in 2008, deep inside a mountain, and it holds more than one million kinds of seeds from almost every country.
-J 世界の未来を守りたいとしたら、銀行に何を預けますか。お金ですか。金ですか。ノルウェーのはるか北の島に、まったくちがうものを保管する銀行があります。種です。2008年に、山の奥深くに開かれ、ほとんどすべての国から集まった、100万種類をこえる種を保管しています。
+B What would you put in a bank if you wanted to protect the future of the world? Money? Gold? On an island in the far north of Norway, there is a bank that keeps something quite different: seeds. It was opened in 2008, deep inside a mountain, and it holds more than one million seed samples from almost every country.
+J 世界の未来を守りたいとしたら、銀行に何を預けますか。お金ですか。金ですか。ノルウェーのはるか北の島に、まったくちがうものを保管する銀行があります。種です。2008年に、山の奥深くに開かれ、ほとんどすべての国から集まった、100万点をこえる種の見本を保管しています。
 B Why do we need it? Today, most of the food in the world comes from a small number of plants, and farmers often choose the same few varieties because they grow fast and sell well. This is efficient, but it is also dangerous. If a new disease attacks one variety, a whole harvest may be lost. Old varieties may taste strange or grow slowly, but some of them can survive in dry soil or resist a disease. If they disappear, those abilities disappear with them.
 J なぜ必要なのでしょうか。今日、世界の食べ物のほとんどは、少ない種類の植物から作られています。そして農家は、早く育ってよく売れるので、同じ少数の品種を選びがちです。これは効率的ですが、危険でもあります。新しい病気が1つの品種をおそえば、収穫がすべて失われるかもしれません。古い品種は、味が変わっていたり、育つのが遅かったりしますが、中には、乾いた土でも生きられたり、病気に強かったりするものがあります。それらが消えれば、そうした力も、いっしょに消えてしまいます。
 B The seeds are kept at minus eighteen degrees. The place was chosen carefully. Even if the electricity stops, the frozen ground around the rooms will keep the seeds cold for a long time. And here is an important rule. The bank does not own the seeds. Each country or research center that sends a box still owns it, and nobody else can open it.
 J 種は、マイナス18度で保管されています。場所は慎重に選ばれました。電気が止まっても、部屋のまわりの凍った地面が、長い間、種を冷たく保ってくれます。そして、大切な決まりがあります。銀行は、種を所有していません。箱を送った国や研究所が、そのまま持ち主であり、ほかのだれも、箱を開けることはできません。
 B Has anyone ever taken seeds out? Yes. In 2015, scientists who had lost their center in Syria because of the war asked for some of their boxes. They planted the seeds in two other countries, and two years later they sent new seeds back to the mountain. So the bank is not a museum where old things sleep. It is more like a copy of an important file: we hope that we will never need it, but we are glad that it is there.
 J これまでに、種を引き出した人はいるのでしょうか。います。2015年、戦争のためにシリアの研究所を失った科学者たちが、自分たちの箱の一部を返してほしいと頼みました。彼らは、ほかの2つの国でその種をまき、2年後に、新しい種を山へ送り返しました。ですから、この銀行は、古いものが眠る博物館ではありません。むしろ、大切なファイルの写しのようなものです。必要にならないことを願いながらも、そこにあることをうれしく思うのです。
-G Worksheet: The Seed Bank | Topic;Notes | What it holds;over one million kinds of seeds, [1] | Danger of using few varieties;[2] | Value of old varieties;[3] | Why the place is good;[4] | Who owns the seeds;[5]
-J ワークシート。保管しているもの(100万種類をこえる種、[1])、少ない品種にたよる危険([2])、古い品種の価値([3])、場所がよい理由([4])、種の持ち主([5])。
+G Worksheet: The Seed Bank | Topic;Notes | What it holds;over one million seed samples, [1] | Danger of using few varieties;[2] | Value of old varieties;[3] | Why the place is good;[4] | Who owns the seeds;[5]
+J ワークシート。保管しているもの(100万点をこえる種の見本、[1])、少ない品種にたよる危険([2])、古い品種の価値([3])、場所がよい理由([4])、種の持ち主([5])。
 Q 空所 | 問27　[1] | from nearly all the countries in the world | from the cold countries in the north of Europe // from the richest countries // from Norway and Syria | from almost every country | almost every → nearly all。固有名詞(Norway、Syria)が聞こえても、それが答えとはかぎりません。
 Q 空所 | 問28　[2] | one disease can destroy a whole harvest | food becomes too expensive to buy // plants grow too fast for farmers // farmers have to change plants every year | If a new disease attacks one variety, a whole harvest may be lost. | be lost → destroy の言いかえ。早く育つことは、危険ではなく**選ばれる理由**です。
 Q 空所 | 問29　[3] | some are strong against dry soil or disease | they are sweeter than new ones // they grow faster than new ones in any kind of soil // they are easier to sell | some of them can survive in dry soil or resist a disease | **may 〜, but …** は「たしかに〜だが」。大事なのは but の後ろです。育つのは**遅い**ので、2つ目は逆。
@@ -515,6 +515,7 @@ C bar | Kinds of Vegetables Grown in Our Area | kinds | 1960:80;1980:47;2000:26;
 J 地域で作られている野菜の種類。1960年 80、1980年 47、2000年 26、2025年 18。
 Q 資料と講義 | 問33　Which is supported by both the lecture and the chart? | The local farms may now be less able to deal with a new disease than in 1960. | The local farms produce fewer vegetables than they did in 1960. // The number of kinds has begun to rise again since 2000. // The local shops have fewer vegetables to sell because a new disease attacked the farms. | In 1960 there were eighty, and now there are only eighteen. | 図は**種類**の数で、とれた**量**ではありません。種類が減る → 病気に弱くなる、という講義の考えと合わせます。
 W n varieties=variety | 品種、種類
+W n samples=sample | 見本
 W a efficient=efficient | 効率のよい
 W n harvest=harvest | 収穫
 W v resist=resist | 抵抗する

@@ -75,7 +75,7 @@ P 最上級と同じ意味の形 | No other city is **as** large **as** Tokyo. /
 N 比較級を強めるのは much, far, even など。very は使えない。
 X 1 | This bag is ( ) heavier than that one. | much | very // more // so | 比較級を強める言葉。 | 「はるかに重い」は **much + 比較級**。 | heavier がすでに比較級なので more は重ねない。
 X 1 | The population of Tokyo is larger than ( ) of Osaka. | that | it // those // one | 人口と人口を比べている。 | the population のくり返しを避ける **that**。 | than Osaka とすると、人口と都市を比べることになる。
-X 2 | This room is three times ( ) mine. | as large as | larger as // as larger than // large than | 倍数 + as … as。 | **three times as large as**「〜の3倍の大きさ」。 | three times the size of mine とも言える。
+X 2 | This room is three times ( ) mine. | as large as | larger as // as larger than // as large than | 倍数 + as … as。 | **three times as large as**「〜の3倍の大きさ」。 | three times the size of mine とも言える。
 X 2 | The more you practice, ( ) you will become. | the better | better // the best // more better | the + 比較級が文の前半にある。 | **The + 比較級 〜, the + 比較級 …**「〜すればするほど…」。 | 後半も、the + 比較級を前に出す。
 X 2 | He is the last person ( ) a lie. | to tell | telling // told // to telling | 「最後の人」の意味を考える。 | **the last person to 〜**「もっとも〜しそうにない人」。 | not がないのに否定の意味になる。
 O 彼は見た目ほど年をとっていない。 | He / is not / as / old / as / he looks. | not as … as 〜「〜ほど…ではない」。
@@ -90,7 +90,7 @@ X 1 | This temple ( ) about 800 years ago. | was built | built // has built // i
 X 1 | Cheese is made ( ) milk. | from | of // in // by | 元の形が残っているか。 | 牛乳の姿は残らないので **from**。 | 見て材料がわかるときは of(a desk made of wood)。
 X 2 | I was spoken ( ) a stranger on the train. | to by | by // to // with by | speak to A が元の形。 | speak **to** を1つの動詞とみて **was spoken to by** 〜。 | to と by が並んでも正しい。
 X 2 | Please finish the report ( ) five o'clock. | by | until // in // during | 期限か、継続か。 | 「5時**までに**終える」という期限は **by**。 | until は「〜まで**ずっと**」続くとき。
-X 2 | The mountain was covered ( ) snow. | with | by // of // on | 決まった組み合わせ。 | **be covered with**「〜でおおわれている」。 | 動作より状態を表す受け身では、by 以外になりやすい。
+X 2 | The mountain was covered ( ) snow. | with | to // of // at | 決まった組み合わせ。 | **be covered with**「〜でおおわれている」。 | 動作より状態を表す受け身では、by 以外になりやすい。
 O この歌は世界中の人に知られている。 | This song / is known / to people / all over / the world. | be known to 〜「〜に知られている」。
 O その赤ちゃんは祖母に世話をしてもらった。 | The baby / was / taken care of / by / her grandmother. | take care of 全体を1つの動詞として受け身にする。
 O 彼の新しい家は今、建てられているところだ。 | His new house / is / being / built / now. | 進行形の受け身は be being + 過去分詞。
@@ -155,11 +155,11 @@ N 主語が長いとき、すぐ前の名詞に引きずられて、動詞の単
 X 2 | The number of people who live alone ( ) increasing. | is | are // have // were | 主語は people ではない。 | 主語は **The number**(数)なので単数。 | a number of people(たくさんの人)なら複数あつかい。
 X 2 | The book on the table by the windows ( ) mine. | is | are // were // be | かっこに入れて主語を探す。 | on the table by the windows をかっこに入れると The book **is** mine。 | すぐ前の windows に合わせない。
 X 3 | I was surprised at the news ( ) he had left the country. | that | which // what // of | 後ろの文は完成している。 | 欠けのない文が続くので**同格の that**「〜という知らせ」。 | which なら、後ろで名詞が欠けているはず。
-X 3 | She likes reading books and ( ) to music. | listening | listen // listens // to listening | and の右と左をそろえる。 | reading と **listening** が並ぶ。 | listens でも文にはなるが、likes と並べるなら to music の対象が「習慣」に変わる。形がいちばんきれいにそろうものを選ぶ。
+X 3 | She likes reading books and ( ) to music. | listening | listen // to listen // to listening | and の右と左をそろえる。 | likes の目的語として、reading と **listening** が並ぶ。 | 左が 〜ing なら右も 〜ing。likes to read なら、右も (to) listen になる。
 X 3 | What I want to know ( ) whether he is telling the truth. | is | are // do // to be | What 節全体が主語。 | **What I want to know** が主語で、単数あつかい。 | know を本動詞と見まちがえない。
 O 事実は、だれも彼を助けなかったということだ。 | The fact / is / that / nobody / helped / him. | The fact is that 〜「事実は〜ということだ」。
 O 机の上にある本はすべて私のものだ。 | All / the books / on the desk / are / mine. | on the desk をかっこに入れると All the books are mine。
-O 彼が来るかどうかは重要ではない。 | Whether / he / comes / or not / is / not important. | Whether 〜 or not が主語のまとまり。動詞は is。
+O 彼が来るかどうかは重要ではない。 | Whether / he / comes or not / is / not important. | Whether 〜 or not が主語のまとまり。動詞は is。
 @ g-inv | g | 標準 | 倒置・強調・省略
 P 否定語が前に出ると倒置 | Never, Hardly, Little, Not until 〜, Only 〜 が文頭に出ると、後ろは**疑問文の語順**になる。Never **have I** seen such a thing.
 P 強調構文 | **It is A that 〜**「〜なのはAだ」。It is と that を外して、残りが**完全な文になれば**強調構文。
@@ -169,7 +169,7 @@ X 3 | Never ( ) such a beautiful sunset. | have I seen | I have seen // I saw //
 X 3 | It was in this room ( ) the famous novel was written. | that | which // where // what | It was と( )を外してみる。 | In this room the famous novel was written. と完全な文になるので**強調構文**。 | 先行詞に見える room につられて where を選ばない。
 X 3 | Not until yesterday ( ) the truth. | did I learn | I learned // I did learn // have I learned | Not until 〜 が文頭にある。 | 「昨日になって初めて知った」。後ろは**倒置**。 | 動かす前の文は I did not learn the truth until yesterday.
 X 3 | "I don't like this plan." "( )" | Neither do I. | So do I. // Neither I do. // Nor I am. | 否定文に「私も」と答える。 | **Neither + do + I.** 否定の「〜もまた…ない」。 | 肯定文に同意するときは So do I.
-X 3 | When ( ), water becomes ice. | cooled enough | cooling enough // it cooled enough // cool enough | When の後ろの省略。 | When (it is) **cooled** enough。水は「冷やされる」側。 | S + be の省略は、主文の主語と同じときにだけ起こる。
+X 3 | When ( ), water becomes ice. | cooled enough | cooling enough // is cooled enough // to cool enough | When の後ろの省略。 | When (it is) **cooled** enough。水は「冷やされる」側。 | S + be の省略は、主文の主語と同じときにだけ起こる。
 O 私が窓を割ったのは昨日のことだった。 | It / was / yesterday / that / I / broke the window. | 時を強調する強調構文。
 O 彼が約束を破るとは、夢にも思わなかった。 | Little / did / I / dream / that / he would break his promise. | Little「少しも〜ない」が文頭に出た倒置。
 O 健康のありがたさは、失って初めてわかる。 | It is / not until / we lose our health / that / we realize / its value. | It is not until A that B「Aして初めてB」。
@@ -196,7 +196,7 @@ X 3 | His explanation was ( ) satisfactory. I didn't understand anything. | far 
 X 3 | I never see this picture ( ) thinking of my hometown. | without | with // but for // from | 「見れば必ず思い出す」。 | **never 〜 without …ing**「〜すれば必ず…する」。 | 前から「…しないで〜することはない」と読んでもよい。
 X 3 | A whale is ( ) a fish than a horse is. | no more | no less // not less // much more | クジラは魚か。馬は魚か。 | **no more A than B**「Bが〜でないのと同じように、Aも〜でない」。馬が魚でないのは明らか。 | no less なら「同じように〜だ」と肯定になる。
 X 3 | He is anything ( ) a coward. He saved three people. | but | like // than // as | 3人を救った人への評価。 | **anything but 〜**「決して〜ではない」。 | nothing but a coward なら「臆病者にすぎない」で逆。
-O 光るものがすべて金とは限らない。 | Not / all / that / glitters / is / gold. | Not all 〜 は部分否定。ことわざは All that glitters is not gold. の形でも知られる。
+O 光るものがすべて金とは限らない。 | Not all / that / glitters / is / gold. | Not all 〜 は部分否定。ことわざは All that glitters is not gold. の形でも知られる。
 O 彼は毎日必ず母親に電話をする。 | He / never / fails / to call / his mother / every day. | never fail to 〜「必ず〜する」。二重否定。
 O それに気づいた人はほとんどいなかった。 | Hardly / anyone / noticed / it. | hardly anyone「ほとんどだれも〜ない」。
 `;
