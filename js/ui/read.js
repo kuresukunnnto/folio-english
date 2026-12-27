@@ -54,7 +54,7 @@ const paint = i => { $$('[data-say]').forEach(b => { b.innerHTML = sayIn(b.datas
 export function toggleSay(key, { times = 1, onDone = () => {} } = {}) {
   if (sp.speaking() === key) { sp.stop(); paint(); return; }
   const [id, g] = key.split('#'), u = UNIT[id];
-  sp.speak(key, u.body.map((x, i) => ({ ...x, i })).filter(x => x.t === 'p' && (g === undefined || x.g === +g)).map(x => ({ i: x.i, en: x.en })), i => { const x = paint(i); if (!quiet) x?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, err => { paint(); if (err) toast('この端末では英語の音声を使えませんでした'); onDone(err); }, times);
+  sp.speak(key, u.body.map((x, i) => ({ ...x, i })).filter(x => x.t === 'p' && (g === undefined || x.g === +g)).map(x => ({ i: x.i, en: x.en })), i => { const x = paint(i); if (!quiet) x?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, err => { paint(); if (err) toast('音声を流せませんでした。電波のよい所で、もう一度試してください'); onDone(err); }, times);
   paint();
 }
 export const canHear = sp.canSpeak;

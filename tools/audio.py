@@ -1,0 +1,90 @@
+"""教材の英文から音声ファイルを作る。
+
+使うもの: pip install kokoro-onnx soundfile、ffmpeg、
+https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0 の kokoro-v1.0.onnx と voices-v1.0.bin
+(Kokoro-82M、Apache License 2.0)
+使い方: node tools/clips.mjs listen > /tmp/clips.json && python tools/audio.py /tmp/clips.json モデルのフォルダ
+audio/ に mp3、js/data/audio.js に段落の始まる秒数を書く。英文が変わった音声だけを作り直す。
+"""
+import hashlib, json, re, subprocess, sys
+from pathlib import Path
+import numpy as np
+from kokoro_onnx import Kokoro
+
+ROOT = Path(__file__).resolve().parent.parent
+SR = 24000
+WPM = {'中1・2': 100, '中3': 105, '高1': 125, '高2': 125, '共通テスト': 126, '標準': 130, '難関': 134, '二次': 134}  # 声ごとの基準の速さから決めるので、できあがりは1割ほど速くなる
+FEMALE = {'Emi', 'Aya', 'Woman', 'Lisa', 'Librarian', 'Teacher', 'Ann', 'Cathy', 'Rina', 'Maya', 'Nina', 'Sara', 'Girl', 'Officer', 'Sister', 'Wife', 'Eri', 'Gina', 'Kana', 'Hina', 'Mei', 'Tara', 'Marsh', 'Nora', 'Priya', 'Mika', 'Nao', 'Emma', 'Aoi', 'Lucia', 'Hana', 'Grace', 'Interviewer'}
+# そのままだと1文字ずつ読んだり、ちがう読み方をしたりする語
+SPOKEN = {r'\bMs\.': 'Miz', r'\bMr\.': 'Mister', r'\bDr\.': 'Doctor', r'\bHm\.': 'Hmm.', r'\bEri\b': 'Airy', r'\bKyoto\b': 'Kioto'}
+VOICES = {'f': ['af_heart', 'bf_emma', 'af_bella', 'af_sarah'], 'm': ['am_michael', 'bm_george', 'am_fenrir', 'am_puck']}
+SAMPLE = 'The museum opens at ten, but the station is always crowded on Sundays, so we decided to meet at the bookstore instead. Everybody was there on time, and we walked along the river together.'
+
+
+def cast(clip):
+    """話す人ごとに声を決める。同じ音声の中で、声が重ならないようにする"""
+    start = int(hashlib.md5(clip['key'].encode()).hexdigest(), 16)
+    used, out = {'f': start % 3, 'm': start // 7 % 3}, {}
+    names = list(dict.fromkeys(l['who'] for l in clip['lines']))
+    for n in names:
+        if n == 'Question':
+            continue
+        s = 'm' if n == 'Clerk' and 'Woman' in names else 'f' if n == 'Clerk' else ('fm'[start % 2] if not n else 'f' if n in FEMALE else 'm')
+        out[n] = VOICES[s][used[s] % len(VOICES[s])]
+        used[s] += 1
+    if 'Question' in names:
+        out['Question'] = next(v for v in VOICES['f'] if v not in out.values())
+    return out
+
+
+def spoken(text):
+    for a, b in SPOKEN.items():
+        text = re.sub(a, b, text)
+    return text
+
+
+def trim(a):
+    on = np.flatnonzero(np.abs(a) > 0.008)
+    return a[max(0, on[0] - 700):on[-1] + 1800] if len(on) else a
+
+
+def level(a):
+    a = a * (0.1 / max(1e-4, np.sqrt(np.mean(a[np.abs(a) > 0.01] ** 2))))
+    return np.tanh(a / 0.9) * 0.9
+
+
+def main():
+    clips, models = json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2])
+    tts = Kokoro(str(models / 'kokoro-v1.0.onnx'), str(models / 'voices-v1.0.bin'))
+    say = lambda text, v, speed: trim(tts.create(text, voice=v, speed=speed, lang='en-gb' if v[0] == 'b' else 'en-us')[0])
+    index, folder, pace = ROOT / 'js/data/audio.js', ROOT / 'audio', {}
+    folder.mkdir(exist_ok=True)
+    data = json.loads(re.search(r'= (\{.*\});', index.read_text(), re.S)[1]) if index.exists() else {}
+
+    def save():
+        body = ',\n'.join(f'{json.dumps(k)}:{json.dumps(data[k], separators=(",", ":"))}' for k in sorted(data))
+        index.write_text('// 音声ファイルの一覧。tools/audio.py が書く。"単元#番号": [英文の版, 段落の始まる秒数…]\nexport const AUDIO = {\n' + body + '\n};\n')
+
+    for c in clips:
+        tag = c['tag']
+        path = folder / (c['key'].replace('#', '.') + '.mp3')
+        if data.get(c['key'], [''])[0] == tag and path.exists():
+            continue
+        voices, parts, cues, t = cast(c), [], [], 0.0
+        for i, l in enumerate(c['lines']):
+            v = voices[l['who']]
+            if v not in pace:
+                pace[v] = len(SAMPLE.split()) / (len(say(SAMPLE, v, 1.0)) / SR) * 60
+            a = level(say(spoken(l['text']), v, min(1.05, max(0.72, WPM[c['era']] / pace[v]))))
+            gap = 0.25 if i == 0 else 1.1 if l['who'] == 'Question' else 0.45 if l['who'] else 0.85
+            parts += [np.zeros(int(gap * SR), np.float32), a]
+            cues.append(round(t + gap, 2))
+            t += gap + len(a) / SR
+        pcm = (np.concatenate(parts + [np.zeros(SR // 4, np.float32)]) * 32767).astype('<i2').tobytes()
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '40k', str(path)], input=pcm, check=True)
+        data[c['key']] = [tag, *cues]
+        save()
+        print(c['key'], f'{t:.1f}s', round(sum(len(l['text'].split()) for l in c['lines']) / t * 60), 'wpm', voices, flush=True)
+
+
+main()

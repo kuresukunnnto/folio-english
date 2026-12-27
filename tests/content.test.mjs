@@ -37,5 +37,9 @@ B.WAZA.forEach(w => ok(B.UNIT[w.unit] && B.GEN[w.drill], `奥の手 ${w.id}`)); 
 const walk = d => fs.readdirSync(ROOT + d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(`${d}/${e.name}`) : e.name.endsWith('.js') ? [`${d}/${e.name}`] : []), sw = fs.readFileSync(ROOT + 'sw.js', 'utf8'), list = JSON.parse(sw.match(/const APP=(\[[^\]]*\])/)[1]);
 walk('js').forEach(f => ok(list.includes(f), `sw.js の一覧にない: ${f}`)); list.filter(f => f !== './').forEach(f => ok(fs.existsSync(ROOT + f), `ファイルがない: ${f}`));
 // 同じ住所(github.io)のほかのアプリと混ざらないようにする
-ok(JSON.parse(fs.readFileSync(ROOT + 'manifest.webmanifest', 'utf8')).id === '/folio-english/', 'manifest の id'); ok(sw.includes('k.startsWith("folio-")&&k!==CACHE'), '消すキャッシュは自分の古い版だけ');
+ok(JSON.parse(fs.readFileSync(ROOT + 'manifest.webmanifest', 'utf8')).id === '/folio-english/', 'manifest の id'); ok(sw.includes('k.startsWith("folio-")&&k!==CACHE&&k!==AUDIO'), '消すキャッシュは自分の古い版だけ');
+// 音声ファイル: リスニングの全部にあり、今の英文から作られていること(tools/audio.py で作り直す)
+{ const { AUDIO } = await import('../js/data/audio.js'), { execFileSync } = await import('node:child_process'), clips = JSON.parse(execFileSync('node', [ROOT + 'tools/clips.mjs', 'listen']));
+  clips.forEach(c => { const a = AUDIO[c.key]; ok(a?.length === c.lines.length + 1 && a.slice(1).every((t, i) => !i || t > a[i]), `音声の段落 ${c.key}`); ok(fs.existsSync(`${ROOT}audio/${c.key.replace('#', '.')}.mp3`), `音声ファイル ${c.key}`); ok(a?.[0] === c.tag, `英文が変わったのに、音声が古い ${c.key}`); });
+  ok(Object.keys(AUDIO).every(k => clips.some(c => c.key === k)) && fs.readdirSync(ROOT + 'audio').length === clips.length, '使わない音声'); }
 done('教材');
