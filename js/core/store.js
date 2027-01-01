@@ -3,7 +3,7 @@
 const KEY = 'folio-eigo-v1', SKEY = 'folio-eigo-session', APP = 'folio-eigo';
 const DAY = 86400000, GAP = [0, 1, 3, 7, 14, 30, 60];
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const fresh = () => ({ v: 1, skills: {}, ess: {}, wrong: {}, fav: {}, ex: {}, bk: {}, read: {}, draft: {}, miss: [], plan: null, days: {}, mocks: [], settings: { goal: 20, theme: '', lvl: '', rate: 1, t: 0 }, last: null });
+const fresh = () => ({ v: 1, skills: {}, ess: {}, wrong: {}, fav: {}, ex: {}, bk: {}, read: {}, les: {}, draft: {}, miss: [], plan: null, days: {}, mocks: [], settings: { goal: 20, theme: '', lvl: '', rate: 1, t: 0 }, last: null });
 let S = fresh();
 try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) S = { ...fresh(), ...j, settings: { ...fresh().settings, ...j.settings } }; } catch { /* 保存が使えない環境でも動く */ }
 export const state = () => S;
@@ -44,6 +44,13 @@ export const favList = () => Object.entries(S.fav).filter(([, v]) => v.on).sort(
 export const dueSkills = () => { const n = Date.now(); return Object.entries(S.skills).filter(([, v]) => v.due <= n).sort((a, b) => a[1].s - b[1].s).map(([k]) => k); };
 /** 長文を1回読んだ記録。words は語数、sec はかかった秒数(計らなかったときは0) */
 export function readLog(id, words, sec) { const r = S.read[id] ||= { n: 0, words: 0, wpm: 0, best: 0, t: 0 }, w = sec ? Math.round(words / sec * 60) : 0; r.n++; r.words += words; if (w) { r.wpm = w; r.best = Math.max(r.best, w); (r.log ||= []).push([Date.now(), w]); r.log = r.log.slice(-20); const d = S.days[today()] ||= { n: 0, ok: 0, sec: 0 }; d.sec += Math.min(sec, 1800); } r.t = Date.now(); save(); return w; }
+/** 基礎講座の記録。q は確認問題の結果(1=まちがえた 2=できた)、done は読み終えた印 */
+export const lesson = id => S.les[id];
+const les = id => { const x = S.les[id] ||= { t: 0, q: {}, done: 0 }; x.t = Date.now(); S.settings.les = id; return x; };
+export const openLesson = id => { les(id); save(); };
+export const finishLesson = id => { les(id).done = 1; S.days[today()] ||= { n: 0, ok: 0, sec: 0 }; save(); };
+/** 確認問題に答えた。まだできていなかった問題だけを、その日に解いた数に入れる */
+export function answerLesson(id, i, ok) { const x = les(id); if (x.q[i] !== 2) { const d = S.days[today()] ||= { n: 0, ok: 0, sec: 0 }; d.n++; if (ok) d.ok++; } x.q[i] = ok ? 2 : 1; save(); }
 /** 設問の、採点前の答え */
 export const draft = (id, v) => { if (v === undefined) return S.draft[id]; if (v) S.draft[id] = v; else delete S.draft[id]; save(); };
 /** 定着度は、最後に正解した項目の割合。英作文の単元は、課題ごとの最高点もふくめる */
@@ -63,11 +70,12 @@ export function importJSON(txt) { const j = JSON.parse(txt), d = j && j.app === 
 export const reset = () => { S = fresh(); S.settings.t = Date.now(); saveSession(null); save(); };
 const num = x => typeof x === 'number' && isFinite(x) ? x : 0;
 const mergeBk = (a = {}, b = {}) => { const o = JSON.parse(JSON.stringify(a)); for (const k in b) { o[k] ||= {}; for (const j in b[k]) o[k][j] = Math.max(o[k][j] || 0, num(b[k][j])); } return o; };
+const mergeLes = (a = {}, b = {}) => { const o = { ...a }; for (const k in b) if (b[k] && typeof b[k] === 'object') { const x = o[k] || {}, [n, m] = num(b[k].t) > num(x.t) ? [b[k], x] : [x, b[k]]; o[k] = { t: num(n.t), q: { ...m.q, ...n.q }, done: x.done || b[k].done ? 1 : 0 }; } return o; };
 /** 計画の新しさ。一括設定から自動でできただけの計画は、進めていた計画より古いとみなす */
 const age = p => !p ? 0 : p.auto && !Object.keys(p.done || {}).length ? 1 : num(p.t);
 export function merge(a, b) {
   const pick = (x = {}, y = {}, f = 't') => { const o = { ...x }; for (const k in y) if (y[k] && typeof y[k] === 'object' && (!o[k] || num(y[k][f]) > num(o[k][f]))) o[k] = y[k]; return o; };
-  const out = { ...fresh(), skills: pick(a.skills, b.skills), ess: pick(a.ess, b.ess), wrong: pick(a.wrong, b.wrong), fav: pick(a.fav, b.fav), read: pick(a.read, b.read), draft: a.draft || {}, ex: pick(a.ex, b.ex), bk: mergeBk(a.bk, b.bk), miss: [...new Map([...(a.miss || []), ...(b.miss || [])].filter(m => m && num(m.t)).map(m => [m.id || m.t, m])).values()].sort((x, y) => x.t - y.t).slice(-200), plan: age(b.plan) > age(a.plan) ? b.plan : a.plan || null, days: pick(a.days, b.days, 'n') };
+  const out = { ...fresh(), skills: pick(a.skills, b.skills), ess: pick(a.ess, b.ess), wrong: pick(a.wrong, b.wrong), fav: pick(a.fav, b.fav), read: pick(a.read, b.read), les: mergeLes(a.les, b.les), draft: a.draft || {}, ex: pick(a.ex, b.ex), bk: mergeBk(a.bk, b.bk), miss: [...new Map([...(a.miss || []), ...(b.miss || [])].filter(m => m && num(m.t)).map(m => [m.id || m.t, m])).values()].sort((x, y) => x.t - y.t).slice(-200), plan: age(b.plan) > age(a.plan) ? b.plan : a.plan || null, days: pick(a.days, b.days, 'n') };
   const seen = new Set(); out.mocks = [...(a.mocks || []), ...(b.mocks || [])].filter(m => m && !seen.has(m.t) && seen.add(m.t)).sort((x, y) => y.t - x.t).slice(0, 60);
   out.settings = num((b.settings || {}).t) > num((a.settings || {}).t) ? { ...fresh().settings, ...b.settings } : a.settings; out.last = a.last || b.last || null; return out;
 }

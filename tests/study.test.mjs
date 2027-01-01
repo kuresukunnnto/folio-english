@@ -6,7 +6,8 @@ ok(S.bkMark('r-beach.q', 0) === 2 && S.bkMark('r-beach.q', 1) === 1 && S.bkMark(
 ok(S.wrongList().join() === 'r-beach.q#1500', '解き直しの一覧'); ok(S.state().miss.length === 1 && S.state().miss[0].c === 'word', '理由の選び直し'); ok(W.ranking()[0]?.k === 'r-beach.q', '弱点');
 S.record('r-beach.q', 1, { seed: 1500 }); ok(!S.wrongList().length, '正解したら一覧から消える');
 ok(S.readLog('r-beach', 150, 60) === 150 && S.state().read['r-beach'].n === 1, '読む速さ'); S.draft('r-beach', { a: { 0: '1' } }); ok(S.draft('r-beach').a[0] === '1', '途中の答え');
-const J = S.exportJSON(); S.reset(); ok(!S.state().skills['r-beach.q'], '消す'); S.importJSON(J); ok(S.state().skills['r-beach.q'].n === 3 && S.state().read['r-beach'].wpm === 150, 'バックアップから戻す');
+S.openLesson('b-perf'); S.answerLesson('b-perf', 0, false); S.answerLesson('b-perf', 0, true); S.finishLesson('b-perf'); ok(S.lesson('b-perf').done && S.lesson('b-perf').q[0] === 2, '基礎講座の記録');
+const J = S.exportJSON(); S.reset(); ok(!S.state().skills['r-beach.q'], '消す'); S.importJSON(J); ok(S.state().skills['r-beach.q'].n === 3 && S.state().read['r-beach'].wpm === 150 && S.lesson('b-perf').done === 1, 'バックアップから戻す');
 for (const app of ['moreira', 'lemma-chireki']) { let e = 0; try { S.importJSON(JSON.stringify({ app, data: { v: 1 } })); } catch { e = 1; } ok(e, `${app} のバックアップは受けつけない`); }
 const now = new Date(2026, 11, 26, 9), p = { date: '2030-01-19', lvl: '中1・2', min: 30, essay: true, done: {} }; S.setPlan(p);
 ok(P.daysLeft(p, now) === 1120, `残り日数 ${P.daysLeft(p, now)}`); ok(new Set(P.planUnits(p)).size === B.UNITS.length && P.planUnits(p).length === B.UNITS.length, '計画の単元'); ok(P.planUnits({ ...p, lvl: '標準', essay: false }).every(i => ['標準', '難関', '二次'].includes(B.UNIT[i].era) && B.UNIT[i].line !== 'c'), '始めるレベル'); ok(P.planUnits({ ...p, niji: false }).every(i => B.UNIT[i].era !== '二次') && P.planUnits({ ...p, niji: undefined }).some(i => B.UNIT[i].line === 's'), '二次を入れるかどうか');

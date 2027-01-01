@@ -38,6 +38,11 @@ const walk = d => fs.readdirSync(ROOT + d, { withFileTypes: true }).flatMap(e =>
 walk('js').forEach(f => ok(list.includes(f), `sw.js の一覧にない: ${f}`)); list.filter(f => f !== './').forEach(f => ok(fs.existsSync(ROOT + f), `ファイルがない: ${f}`));
 // 同じ住所(github.io)のほかのアプリと混ざらないようにする
 ok(JSON.parse(fs.readFileSync(ROOT + 'manifest.webmanifest', 'utf8')).id === '/folio-english/', 'manifest の id'); ok(sw.includes('k.startsWith("folio-")&&k!==CACHE&&k!==AUDIO'), '消すキャッシュは自分の古い版だけ');
+// 基礎講座: 章ごとの確認問題、選択肢、つながる単元、英文の文字
+{ const { LES, CHAPS, optionsOf } = await import('../js/data/lesson.js'); ok(new Set(LES.map(x => x.id)).size === LES.length && LES.every((x, i) => !i || x.ch >= LES[i - 1].ch), '課の名前と順番');
+  CHAPS.forEach(([n, , q], c) => ok(LES.some(x => x.ch === c) && LES.filter(x => x.ch === c).every(x => q ? x.qs.length >= 3 : !x.qs.length), `${n} の確認問題`));
+  LES.forEach(x => { ok(x.goal && x.sum.length >= 2 && x.exs.length, `${x.id} ねらい・まとめ・例文`); ok(x.units.every(u => B.UNIT[u]), `${x.id} つながる単元`); x.exs.forEach(e => ok(/^[\x20-\x7e]+$/.test(e), `${x.id} 例文の文字 ${e}`)); x.qs.forEach((q, i) => ok(q.s && new Set([q.a, ...q.w]).size === 3 && optionsOf(x, i).includes(q.a), `${x.id} 確認${i + 1}`)); ok(!/\*\*[^*]*$/.test(JSON.stringify(x.b).replace(/\*\*[^*]+\*\*/g, '')), `${x.id} 太字の閉じ忘れ`); });
+}
 // 音声ファイル: すべての文章にあり、今の英文から作られていること(tools/audio.py で作り直す)
 { const { AUDIO } = await import('../js/data/audio.js'), { execFileSync } = await import('node:child_process'), clips = JSON.parse(execFileSync('node', [ROOT + 'tools/clips.mjs']));
   clips.forEach(c => { const a = AUDIO[c.key]; ok(a?.length === c.lines.length + 1 && a.slice(1).every((t, i) => !i || t > a[i]), `音声の段落 ${c.key}`); ok(fs.existsSync(`${ROOT}audio/${c.key.replace('#', '.')}.mp3`), `音声ファイル ${c.key}`); ok(a?.[0] === c.tag, `英文か読み方が変わったのに、音声が古い ${c.key}`); });

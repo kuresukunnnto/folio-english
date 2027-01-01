@@ -5,6 +5,7 @@ import { record, regrade, miss, planDone, saveSession, loadSession, toggleFav, i
 import { CAUSE, guess } from '../core/weak.js';
 import { bodyHTML, boardHTML, pickHTML, chCls, figHTML, audioBar, canHear, hush, toggleSay } from './read.js';
 import { speaking } from './speak.js';
+import { lessonsOf } from '../data/lesson.js';
 
 let S = null, P = null, inputs = [], phase = 'answer', tick = 0, root = null, go = null, psg = { id: '', y: 0 };
 const cur = () => S.items[S.i], R = () => S.res[S.i] ||= { inputs: [], tries: 0, hints: 0, sec: 0, score: null };
@@ -124,7 +125,7 @@ function after(restored) {
     <div class="ans"><b>答え</b><span>${ansHTML(P.fields[0])}</span></div>${solHTML(P)}
     ${P.warn ? `<div class="gd warn"><p><b>注意</b>${rich(P.warn)}</p></div>` : ''}
     ${r.mid ? `<div class="why"><p>つまずいたのは?</p><div class="chips">${Object.entries(CAUSE).map(([c, [n]]) => `<button class="chip" data-why="${c}" aria-pressed="${r.c === c}">${n}</button>`).join('')}</div></div>` : ''}
-    ${w.map(x => `<p class="more wl"><a href="#w-${x.id}">奥の手　${esc(x.name)}</a></p>`).join('')}${kk ? `<p class="more"><a href="#x-${k}">例題${EXNO[k]}として読む</a></p>` : ''}<p class="more"><a href="#u-${P.u.id}">「${esc(P.u.name)}」を開く</a></p></div>`;
+    ${w.map(x => `<p class="more wl"><a href="#w-${x.id}">奥の手　${esc(x.name)}</a></p>`).join('')}${kk ? `<p class="more"><a href="#x-${k}">例題${EXNO[k]}として読む</a></p>` : ''}<p class="more"><a href="#u-${P.u.id}">「${esc(P.u.name)}」を開く</a></p>${lessonsOf(P.u.id).length ? `<p class="more">基礎講座で習う　${lessonsOf(P.u.id).slice(0, 4).map(x => `<a href="#l-${x.id}">${esc(x.name)}</a>`).join('　')}</p>` : ''}</div>`;
   if (!restored) requestAnimationFrame(() => { const v = $('.verdict', el); if (v && matchMedia('(max-width:959px)').matches) v.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
 }
 /** 論述の採点。言葉が入っているかを先に見て、最後は自分で決める */

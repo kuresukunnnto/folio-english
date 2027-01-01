@@ -25,7 +25,7 @@ export function examPage({ head, rdCard, essRows, mockTile }) {
 export function juniorPage({ head, rdCard, mockTile }) {
   const J = ['中1・2', '中3'], g = e => byLine.g.filter(u => u.era === e), all = J.flatMap(g), fin = all.filter(u => store.level(u) === 3).length, next = all.find(u => store.level(u) < 3), n = EX.filter(x => J.includes(x.u.era)).length;
   return head('中学英語の復習', `中1から中3の文法を${all.length}単元、${n}の例題で。高校の英文は、この土台の組み合わせです`) + `<div class="wrap">
-    <section><h2>まず、どこが抜けているかを見つける</h2><div class="shelf">${mockTile(mock('jh'))}</div><p class="lead">25題を解くと、弱い単元が結果に出ます。その単元だけを復習するのが近道です。</p></section>
+    <section><h2>まず、どこが抜けているかを見つける</h2><div class="shelf">${mockTile(mock('jh'))}</div><p class="lead">25題を解くと、弱い単元が結果に出ます。その単元だけを復習するのが近道です。忘れている所は、<a href="#l">基礎講座</a>の説明を先に読めます。</p></section>
     <section><h2>文法<small>定着 ${fin} / ${all.length}</small></h2>${J.map(e => `<h3>${e === '中3' ? '中3' : '中1・中2と、中3の一部'}</h3><p class="pre">${g(e).map(link).join('')}</p>`).join('')}${next ? `<div class="row"><a class="btn pri" href="#u-${next.id}">${esc(next.name)}から始める</a></div>` : ''}</section>
     <section><h2>やさしい長文とリスニング</h2><div class="rdl">${READS.filter(u => J.includes(u.era)).map(rdCard).join('')}</div></section></div>`;
 }

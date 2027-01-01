@@ -1,7 +1,10 @@
 // 学習計画。試験日・始めるレベル・1日に使える時間から、その日の課題を毎回計算する(画面には依存しない)
 import { byLine, UNIT, ERAS, WAZA } from './bank.js';
-import { state, today, dueSkills, wrongList, mastery } from './store.js';
+import { state, today, dueSkills, wrongList, mastery, lesson } from './store.js';
+import { lessonsOf } from '../data/lesson.js';
 const DAY = 864e5, at = s => new Date(s + 'T00:00:00').getTime();
+/** 基礎講座で習える単元で、まだ読んでいない課があるときの案内 */
+const LN = u => lessonsOf(u).some(x => x.ch && !lesson(x.id)?.done) && UNIT[u].line === 'g' ? '単元のはじめにある基礎講座を読んでから、10問テストで確かめる' : '';
 export const daysLeft = (p, now = new Date()) => Math.max(0, Math.round((at(p.date) - at(today(now))) / DAY));
 /** 1周で進む順番。レベルの低い方から、長文の間に文法と英作文をはさむ */
 export const planUnits = p => ERAS.slice(Math.max(0, ERAS.indexOf(p.lvl))).flatMap(e => {
@@ -24,7 +27,7 @@ export function tasks(p, now = new Date()) {
   if (ph === 0) {
     // 日数に余裕があるときは、週に数回だけ新しい単元を出す
     const left = planUnits(p).filter(u => !doneUnit(p, u)), doneToday = planUnits(p).filter(u => { const t = (p.done || {})['u:' + u]; return t && today(new Date(t)) === d; }), per = pace(p, now).per, n = Math.min(4, per >= .5 ? Math.max(1, Math.ceil(per - .15)) : 1);
-    [...doneToday, ...left].slice(0, Math.max(n, doneToday.length)).forEach(u => out.push({ id: 'u:' + u, line: UNIT[u].line, name: UNIT[u].name, note: { r: '時間を計って読み、設問を解いて、精読で確かめる', g: '解説を赤シートで読み、10問テストで確かめる', c: '型を読んで、課題を1つ書く', s: '時間を計って解き、記述は模範解答と見比べて採点する' }[UNIT[u].line], go: 'unit', u }));
+    [...doneToday, ...left].slice(0, Math.max(n, doneToday.length)).forEach(u => out.push({ id: 'u:' + u, line: UNIT[u].line, name: UNIT[u].name, note: LN(u) || { r: '時間を計って読み、設問を解いて、精読で確かめる', g: '解説を赤シートで読み、10問テストで確かめる', c: '型を読んで、課題を1つ書く', s: '時間を計って解き、記述は模範解答と見比べて採点する' }[UNIT[u].line], go: 'unit', u }));
   } else {
     const ex = p.niji !== false, weak = [...byLine.r, ...byLine.g, ...(ex ? byLine.s : [])].sort((a, b) => mastery(a).m - mastery(b).m).slice(0, 6), u = weak[day % weak.length];
     out.push({ id: d + ':x', line: u.line, name: u.name, note: '弱かった単元をもう一度', go: 'unit', u: u.id });
