@@ -37,6 +37,16 @@ function playFiles(F, paras, live, onPara, end, times, fail) {
   };
   load();
 }
+/** まとめて1本にした音声のうち、i 番目の文だけを流す。終わったら onEnd() */
+export function speakLine(id, i, en, onEnd) {
+  stop(); const me = ++run, R = AUDIO[id]; on = id; const live = () => me === run, end = e => { if (live()) { stop(); onEnd(e); } }, other = () => { if (live()) talk([{ i, en }], live, () => {}, end, 1); };
+  if (!R || !('Audio' in globalThis)) { other(); return; }
+  const a = player ||= new Audio(), from = R[i + 1], to = R[i + 2] ? R[i + 2] - .3 : Infinity, seek = () => { if (live()) a.currentTime = Math.max(0, from - .1); }; let bad = false;
+  const err = () => { if (!bad && live()) { bad = true; other(); } };
+  a.preservesPitch = true; a.onerror = err; a.onended = () => end(); a.ontimeupdate = () => { if (live() && a.currentTime >= to) end(); };
+  a.src = `audio/${id}.mp3?v=${R[0]}`; a.addEventListener('loadedmetadata', seek, { once: true }); a.playbackRate = a.defaultPlaybackRate = rate();
+  a.play().catch(e => { if (e.name !== 'AbortError') err(); });
+}
 /** 端末の声。人の声に近いものがあれば、それを選ぶ */
 const voice = () => { const V = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang)), good = v => /natural|neural|premium|enhanced|google|online/i.test(v.name); return V.find(v => /en[-_]US/i.test(v.lang) && good(v)) || V.find(good) || V.find(v => /en[-_]US/i.test(v.lang)) || V[0]; };
 /** 端末の読み上げ。1文ごとに読み、会話文は話す人ごとに声の高さを変える */

@@ -12,7 +12,7 @@ const RULES = [
   [/\bMs\./g, 'Miz'], [/\bMr\./g, 'Mister'], [/\bMrs\./g, 'Missiz'], [/\bDr\./g, 'Doctor'], [/\bHm\./g, 'Hmm.'], [/\[([^\]]+?)([?!])?\]/g, (_, t, e) => t + (e || '.')],
   // つづりが同じで、読み方がちがう語
   [/(?<!been )\bused to\b/g, 'yoost to'], [/(?<!\b(?:in|no|new|its|this) )\buse(s?)\b/g, (_, s) => s ? 'yoozes' : 'yooz'],
-  [/\bI read (?=yours|until|at sixteen|the cards|the books|parts)|(?<=clerk )read /g, m => m.replace('read', 'red')],
+  [/\bI read (?=yours|until|at sixteen|the cards|the books|parts)|(?<=clerk )read |(?<=will have )read /g, m => m.replace('read', 'red')],
   [/\bclose (?=the door|a door)/g, 'cloze '], [/\boctopuses live\b/g, 'octopuses liv'], [/\bpaper tears\b/g, 'paper tares'], [/\bthe bow becomes\b/g, 'the bough becomes'], [/\brecord (?=experiments)/g, 're-cord '],
   // 人名・地名
   [/\bnatsukashii\b/g, 'nahtsoo-kahshee'], [/\bEri\b/g, 'Airy'], [/\bKyoto\b/g, 'Kioto'], [/\bDaisuke\b/g, 'Dice-kay'], [/\bIse\b/g, 'Eesay'], [/\bAbe\b/g, 'Ahbay'], [/\bHokkaido\b/g, 'Hock-eyedo'], [/\bEzo\b/g, 'Ezzo'], [/\bEdo\b/g, 'Eddo'], [/\bMiura\b/g, 'Mee-oora'], [/\bTadataka\b/g, 'Tahda-tahka'], [/\bPlato\b/g, 'Playto'], [/\bRio Grande\b/g, 'Rio Grahnday'], [/\bParmentier\b/g, 'Parmentyay'], [/\bIyengar\b/g, 'Eye-yengar'], [/\bMcLean\b/g, 'McLane'], [/\bMcClenachan\b/g, 'McClennahan'],
